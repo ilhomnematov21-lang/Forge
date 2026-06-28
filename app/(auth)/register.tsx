@@ -1,0 +1,132 @@
+import { useState } from "react";
+import {
+  View, Text, TextInput, TouchableOpacity,
+  KeyboardAvoidingView, Platform, ActivityIndicator, Alert, ScrollView,
+} from "react-native";
+import { Link, router } from "expo-router";
+import { ArrowLeft } from "phosphor-react-native";
+import { useForm, Controller } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { supabase } from "../../lib/supabase";
+import { useSettings } from "../../lib/settings-context";
+
+const schema = z.object({
+  name:            z.string().min(2, "Введите имя"),
+  email:           z.string().email("Введите корректный email"),
+  password:        z.string().min(6, "Минимум 6 символов"),
+  confirmPassword: z.string(),
+}).refine(d => d.password === d.confirmPassword, {
+  message: "Пароли не совпадают",
+  path: ["confirmPassword"],
+});
+type FormData = z.infer<typeof schema>;
+
+const FIELDS = [
+  { name: "name" as const,            label: "Имя",              placeholder: "Иван",            secure: false, keyboard: "default" as const },
+  { name: "email" as const,           label: "Email",            placeholder: "you@example.com", secure: false, keyboard: "email-address" as const },
+  { name: "password" as const,        label: "Пароль",           placeholder: "••••••••",        secure: true,  keyboard: "default" as const },
+  { name: "confirmPassword" as const, label: "Повторите пароль", placeholder: "••••••••",        secure: true,  keyboard: "default" as const },
+];
+
+export default function RegisterScreen() {
+  const { colors: S } = useSettings();
+  const [loading, setLoading] = useState(false);
+
+  const { control, handleSubmit, formState: { errors } } = useForm<FormData>({
+    resolver: zodResolver(schema),
+    defaultValues: { name: "", email: "", password: "", confirmPassword: "" },
+  });
+
+  async function onSubmit(data: FormData) {
+    setLoading(true);
+    const { error } = await supabase.auth.signUp({
+      email: data.email,
+      password: data.password,
+      options: { data: { name: data.name } },
+    });
+    setLoading(false);
+    if (error) {
+      Alert.alert("Ошибка", error.message);
+    } else {
+      Alert.alert("Успешно!", "Аккаунт создан. Проверь почту для подтверждения.");
+    }
+  }
+
+  return (
+    <KeyboardAvoidingView
+      style={{ flex: 1, backgroundColor: S.bg }}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+    >
+      <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
+        <View style={{ flex: 1, justifyContent: "center", paddingHorizontal: 24, paddingVertical: 40 }}>
+
+          {/* Back */}
+          <TouchableOpacity
+            onPress={() => router.replace("/(auth)/login")}
+            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+            style={{ alignSelf: "flex-start", marginBottom: 24 }}
+          >
+            <ArrowLeft size={22} color={S.text} weight="light" />
+          </TouchableOpacity>
+
+          {/* Header */}
+          <View style={{ alignItems: "center", marginBottom: 32 }}>
+            <Text style={{ fontSize: 32, fontWeight: "900", color: S.text, letterSpacing: -1 }}>Создать аккаунт</Text>
+            <Text style={{ color: S.textSub, marginTop: 8, textAlign: "center" }}>Начни отслеживать прогресс уже сегодня</Text>
+          </View>
+
+          {/* Form */}
+          <View style={{ gap: 16 }}>
+            {FIELDS.map((field) => {
+              const err = errors[field.name];
+              return (
+                <View key={field.name}>
+                  <Text style={{ color: S.text, fontWeight: "600", marginBottom: 6 }}>{field.label}</Text>
+                  <Controller
+                    control={control}
+                    name={field.name}
+                    render={({ field: { onChange, value } }) => (
+                      <TextInput
+                        style={{ backgroundColor: S.card, borderWidth: 1, borderColor: err ? S.red : S.border, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 14, fontSize: 15, color: S.text }}
+                        placeholder={field.placeholder}
+                        placeholderTextColor={S.muted}
+                        keyboardType={field.keyboard}
+                        autoCapitalize={field.keyboard === "email-address" ? "none" : "words"}
+                        secureTextEntry={field.secure}
+                        onChangeText={onChange}
+                        value={value}
+                      />
+                    )}
+                  />
+                  {err && (
+                    <Text style={{ color: S.red, fontSize: 12, marginTop: 4 }}>{err.message}</Text>
+                  )}
+                </View>
+              );
+            })}
+
+            <TouchableOpacity
+              style={{ backgroundColor: "#C7A86C", borderRadius: 16, paddingVertical: 16, alignItems: "center", marginTop: 8 }}
+              onPress={handleSubmit(onSubmit)}
+              disabled={loading}
+            >
+              {loading
+                ? <ActivityIndicator color="#0D3A35" />
+                : <Text style={{ color: "#0D3A35", fontWeight: "800", fontSize: 17 }}>Создать аккаунт</Text>
+              }
+            </TouchableOpacity>
+          </View>
+
+          {/* Login link */}
+          <View style={{ flexDirection: "row", justifyContent: "center", marginTop: 24 }}>
+            <Text style={{ color: S.textSub }}>Уже есть аккаунт? </Text>
+            <Link href="/(auth)/login">
+              <Text style={{ color: S.accent, fontWeight: "700" }}>Войти</Text>
+            </Link>
+          </View>
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}

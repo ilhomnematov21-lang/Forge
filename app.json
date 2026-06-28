@@ -1,0 +1,94 @@
+{
+  "expo": {
+    "name": "Forge",
+    "slug": "sport-ai",
+    "scheme": "sport-ai",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "plugins": [
+      "expo-router",
+      [
+        "expo-notifications",
+        {
+          "color": "#0D3A35",
+          "androidMode": "default"
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Нужен доступ к камере для сканирования штрих-кодов продуктов",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Нужен доступ к галерее для установки фото профиля",
+          "cameraPermission": "Нужен доступ к камере для фото профиля"
+        }
+      ],
+      "expo-sharing",
+      [
+        "react-native-health",
+        {
+          "isClinicalDataEnabled": false,
+          "NSHealthShareUsageDescription": "SportAI читает шаги, пульс и сон для отслеживания активности",
+          "NSHealthUpdateUsageDescription": "SportAI записывает данные о тренировках в Apple Health"
+        }
+      ],
+      [
+        "react-native-health-connect",
+        {
+          "permissions": [
+            "ReadSteps",
+            "ReadHeartRate",
+            "ReadSleepSession",
+            "ReadTotalCaloriesBurned"
+          ]
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 26
+          }
+        }
+      ],
+      "expo-font"
+    ],
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0D3A35"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.ilkhom1111.sportai",
+      "buildNumber": "1"
+    },
+    "android": {
+      "minSdkVersion": 26,
+      "icon": "./assets/icon.png",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon.png",
+        "backgroundColor": "#0D3A35"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.ilkhom1111.sportai",
+      "versionCode": 1
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "89505411-fef8-46bb-944f-e28603dfbe87"
+      }
+    }
+  }
+}

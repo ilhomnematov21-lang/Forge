@@ -1,0 +1,295 @@
+import { useState, useCallback } from "react";
+import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Platform } from "react-native";
+import { router, Stack, useLocalSearchParams, useFocusEffect } from "expo-router";
+import { useSettings } from "../../lib/settings-context";
+import { PROGRAMS } from "../../lib/programs-data";
+import { supabase } from "../../lib/supabase";
+import type { ProgramDay, UserProgramProgress } from "../../types/database";
+
+export default function ProgramDetailScreen() {
+  const { colors: S, lang } = useSettings();
+  const { programId } = useLocalSearchParams<{ programId: string }>();
+
+  const prog = PROGRAMS.find(p => p.id === programId);
+
+  const [days,     setDays]     = useState<ProgramDay[]>([]);
+  const [progress, setProgress] = useState<UserProgramProgress | null>(null);
+  const [loading,  setLoading]  = useState(true);
+  const [starting, setStarting] = useState(false);
+
+  useFocusEffect(useCallback(() => {
+    if (!programId) return;
+    (async () => {
+      setLoading(true);
+      const [{ data: daysData }, { data: { user } }] = await Promise.all([
+        supabase.from("program_days").select("*").eq("program_id", programId).order("day_number"),
+        supabase.auth.getUser(),
+      ]);
+      setDays((daysData ?? []) as ProgramDay[]);
+      if (user) {
+        const { data: p } = await supabase
+          .from("user_program_progress")
+          .select("*")
+          .eq("user_id", user.id)
+          .eq("program_id", programId)
+          .eq("is_active", true)
+          .order("last_activity_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        setProgress(p as UserProgramProgress | null);
+      }
+      setLoading(false);
+    })();
+  }, [programId]));
+
+  if (!prog) {
+    return (
+      <View style={{ flex: 1, backgroundColor: S.bg, alignItems: "center", justifyContent: "center" }}>
+        <Stack.Screen options={{ headerShown: false }} />
+        <Text style={{ color: S.muted }}>{lang === "ru" ? "Программа не найдена" : "Program not found"}</Text>
+      </View>
+    );
+  }
+
+  const doneSet  = new Set(progress?.days_completed ?? []);
+  const nextDay  = days.find(d => !doneSet.has(d.day_number));
+  const doneDays = doneSet.size;
+
+  // Group days by week
+  const weeks = new Map<number, ProgramDay[]>();
+  for (const d of days) {
+    if (!weeks.has(d.week_number)) weeks.set(d.week_number, []);
+    weeks.get(d.week_number)!.push(d);
+  }
+
+  async function startDay(day: ProgramDay) {
+    if (starting) return;
+    setStarting(true);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      // Lazy enrollment: create progress row on first day start
+      let progressId = progress?.id;
+      if (!progressId) {
+        const { data: newP, error } = await supabase
+          .from("user_program_progress")
+          .insert({
+            user_id:          user.id,
+            program_id:       programId!,
+            started_at:       new Date().toISOString(),
+            days_completed:   [],
+            is_active:        true,
+            last_activity_at: new Date().toISOString(),
+          })
+          .select()
+          .single();
+        if (error || !newP) { setStarting(false); return; }
+        progressId = (newP as UserProgramProgress).id;
+        setProgress(newP as UserProgramProgress);
+      } else {
+        await supabase.from("user_program_progress")
+          .update({ last_activity_at: new Date().toISOString() })
+          .eq("id", progressId);
+      }
+
+      // Create planned workout from day's exercises
+      const { data: plan, error: planErr } = await supabase
+        .from("planned_workouts")
+        .insert({
+          user_id:   user.id,
+          source:    "program",
+          title:     day.title,
+          exercises: day.exercises as unknown,
+        })
+        .select()
+        .single();
+      if (planErr || !plan) { setStarting(false); return; }
+
+      router.push({
+        pathname: "/workout/active",
+        params: {
+          planId:            plan.id,
+          programProgressId: progressId,
+          programDay:        String(day.day_number),
+        },
+      });
+    } finally {
+      setStarting(false);
+    }
+  }
+
+  return (
+    <View style={{ flex: 1, backgroundColor: S.bg }}>
+      <Stack.Screen options={{ headerShown: false }} />
+
+      {/* Back */}
+      <View style={{ paddingHorizontal: 16, paddingTop: 60, paddingBottom: 12 }}>
+        <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
+          <Text style={{ color: S.text, fontSize: 22 }}>←</Text>
+        </TouchableOpacity>
+      </View>
+
+      {loading ? (
+        <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+          <ActivityIndicator color={prog.accent} />
+        </View>
+      ) : (
+        <ScrollView contentContainerStyle={{ paddingBottom: 140 }}>
+
+          {/* ── Hero ─────────────────────────────────────────────────── */}
+          <View style={{ paddingHorizontal: 20, paddingBottom: 24 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 16, marginBottom: 16 }}>
+              <View style={{ width: 64, height: 64, borderRadius: 18, backgroundColor: prog.accent + "22", alignItems: "center", justifyContent: "center" }}>
+                <Text style={{ fontSize: 32 }}>{prog.emoji}</Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: S.text, fontSize: 22, fontWeight: "800", letterSpacing: -0.5 }}>
+                  {lang === "ru" ? prog.name : prog.nameEn}
+                </Text>
+                <Text style={{ color: "#ababab", fontSize: 14, marginTop: 2 }}>{lang === "ru" ? prog.subtitle : prog.subtitleEn}</Text>
+              </View>
+            </View>
+
+            {/* Progress bar for enrolled users */}
+            {progress && (
+              <View style={{ backgroundColor: S.card, borderRadius: 16, padding: 16, marginBottom: 16, borderWidth: 1, borderColor: S.border }}>
+                <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 8 }}>
+                  <Text style={{ color: S.textSub, fontSize: 13 }}>{lang === "ru" ? "Прогресс" : "Progress"}</Text>
+                  <Text style={{ color: prog.accent, fontSize: 13, fontWeight: "700" }}>
+                    {doneDays} / {prog.days} {lang === "ru" ? "дней" : "days"}
+                  </Text>
+                </View>
+                <View style={{ backgroundColor: prog.accent + "33", borderRadius: 4, height: 6, overflow: "hidden" }}>
+                  <View style={{
+                    backgroundColor: prog.accent, height: 6, borderRadius: 4,
+                    width: `${prog.days > 0 ? Math.round((doneDays / prog.days) * 100) : 0}%`,
+                  }} />
+                </View>
+              </View>
+            )}
+
+            {/* Meta chips */}
+            <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
+              <Chip label={`${prog.days} ${lang === "ru" ? "дней" : "days"}`} accent={prog.accent} />
+              <Chip label={`${prog.sessionsPerWeek}× ${lang === "ru" ? "в неделю" : "per week"}`} accent={prog.accent} />
+              {(lang === "ru" ? prog.muscles : prog.musclesEn).map(m => <Chip key={m} label={m} accent={prog.accent} />)}
+            </View>
+
+            <Text style={{ color: S.textSub, fontSize: 14, lineHeight: 21 }}>
+              {lang === "ru" ? prog.description : prog.descriptionEn}
+            </Text>
+          </View>
+
+          {/* ── Week sections ─────────────────────────────────────────── */}
+          {Array.from(weeks.entries()).map(([weekNum, weekDays]) => (
+            <View key={weekNum} style={{ marginBottom: 12 }}>
+              <Text style={{
+                color: "#6b7280", fontSize: 12, fontWeight: "700",
+                letterSpacing: 1, textTransform: "uppercase",
+                paddingHorizontal: 20, marginBottom: 8,
+              }}>
+                {lang === "ru" ? "НЕДЕЛЯ" : "WEEK"} {weekNum}
+              </Text>
+
+              <View style={{ paddingHorizontal: 16, gap: 8 }}>
+                {weekDays.map(day => {
+                  const isDone = doneSet.has(day.day_number);
+                  const isNext = nextDay?.id === day.id;
+                  return (
+                    <View
+                      key={day.id}
+                      style={{
+                        backgroundColor: isDone ? prog.accent + "12" : S.card,
+                        borderRadius: 16,
+                        borderWidth: 1,
+                        borderColor: isDone ? prog.accent + "44" : isNext ? prog.accent + "55" : S.border,
+                        padding: 16,
+                        flexDirection: "row",
+                        alignItems: "center",
+                        gap: 14,
+                      }}
+                    >
+                      {/* Day badge */}
+                      <View style={{
+                        width: 40, height: 40, borderRadius: 12, flexShrink: 0,
+                        backgroundColor: isDone ? prog.accent : isNext ? prog.accent + "22" : S.card2,
+                        alignItems: "center", justifyContent: "center",
+                      }}>
+                        {isDone
+                          ? <Text style={{ color: "#14161A", fontSize: 18, fontWeight: "800" }}>✓</Text>
+                          : <Text style={{ color: isNext ? prog.accent : S.muted, fontSize: 14, fontWeight: "800" }}>
+                              {day.day_number}
+                            </Text>
+                        }
+                      </View>
+
+                      <View style={{ flex: 1 }}>
+                        <Text style={{
+                          color: isDone ? S.text : isNext ? S.text : S.textSub,
+                          fontWeight: "700", fontSize: 15,
+                        }}>
+                          {day.title}
+                        </Text>
+                        {day.focus && (
+                          <Text style={{ color: S.muted, fontSize: 12, marginTop: 1 }}>{day.focus}</Text>
+                        )}
+                        <Text style={{ color: S.muted, fontSize: 11, marginTop: 2 }}>
+                          {day.exercises.length} {lang === "ru" ? "упражнений" : "exercises"}
+                        </Text>
+                      </View>
+
+                      {isNext && (
+                        <View style={{ backgroundColor: prog.accent + "22", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 }}>
+                          <Text style={{ color: prog.accent, fontSize: 11, fontWeight: "700" }}>{lang === "ru" ? "Далее" : "Next"}</Text>
+                        </View>
+                      )}
+                    </View>
+                  );
+                })}
+              </View>
+            </View>
+          ))}
+        </ScrollView>
+      )}
+
+      {/* ── Bottom action ─────────────────────────────────────────────── */}
+      {!loading && (
+        <View style={{
+          position: "absolute", bottom: 0, left: 0, right: 0,
+          backgroundColor: S.bg, borderTopWidth: 1, borderColor: S.border,
+          paddingHorizontal: 16, paddingTop: 12,
+          paddingBottom: Platform.OS === "ios" ? 36 : 20,
+        }}>
+          {nextDay ? (
+            <TouchableOpacity
+              style={{ backgroundColor: prog.accent, borderRadius: 18, paddingVertical: 18, alignItems: "center" }}
+              onPress={() => startDay(nextDay)}
+              disabled={starting}
+            >
+              {starting
+                ? <ActivityIndicator color="#14161A" />
+                : <Text style={{ color: "#14161A", fontWeight: "800", fontSize: 16 }}>
+                    {lang === "ru" ? `Начать день ${nextDay.day_number}` : `Start Day ${nextDay.day_number}`}
+                  </Text>
+              }
+            </TouchableOpacity>
+          ) : days.length > 0 ? (
+            <View style={{ alignItems: "center", paddingVertical: 12 }}>
+              <Text style={{ color: prog.accent, fontSize: 18, fontWeight: "800" }}>{lang === "ru" ? "🎉 Программа завершена!" : "🎉 Program complete!"}</Text>
+              <Text style={{ color: S.muted, fontSize: 13, marginTop: 4 }}>{lang === "ru" ? `Все ${prog.days} дней выполнены` : `All ${prog.days} days done`}</Text>
+            </View>
+          ) : null}
+        </View>
+      )}
+    </View>
+  );
+}
+
+function Chip({ label, accent }: { label: string; accent: string }) {
+  return (
+    <View style={{ backgroundColor: accent + "18", borderRadius: 20, paddingHorizontal: 12, paddingVertical: 5 }}>
+      <Text style={{ color: accent, fontSize: 12, fontWeight: "600" }}>{label}</Text>
+    </View>
+  );
+}
