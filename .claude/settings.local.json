@@ -1,7 +1,0 @@
-{
-  "permissions": {
-    "allow": [
-      "PowerShell(ls \"C:\\\\Program Files\\\\nodejs\\\\\" | Where-Object { $_.Name -match \"npm\" } | Select-Object Name)"
-    ]
-  }
-}

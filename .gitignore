@@ -39,3 +39,9 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Supabase CLI temp state
+supabase/.temp/
+
+# Claude Code local settings
+.claude/
