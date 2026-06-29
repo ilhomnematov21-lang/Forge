@@ -519,8 +519,52 @@ export default function ProgressScreen() {
                   </View>
                   {first && (
                     <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 11, color: S.muted, marginTop: 12 }}>
-                      {ru ? `Прогресс с ${new Date(first.logged_at).toLocaleDateString("ru-RU", { day: "numeric", month: "short" })}` : `Progress since ${new Date(first.logged_at).toLocaleDateString("en-US", { day: "numeric", month: "short" })}`}
+                      {ru
+                        ? `Прогресс с ${new Date(first.logged_at).toLocaleDateString("ru-RU", { day: "numeric", month: "short" })}`
+                        : `Progress since ${new Date(first.logged_at).toLocaleDateString("en-US", { day: "numeric", month: "short" })}`}
                     </Text>
+                  )}
+
+                  {/* ── Measurement history ── */}
+                  {measRows.length > 1 && (
+                    <View style={{ marginTop: 16, borderTopWidth: 1, borderColor: S.border, paddingTop: 14, gap: 10 }}>
+                      <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 10, letterSpacing: 1.8, textTransform: "uppercase", color: S.muted, marginBottom: 2 }}>
+                        {ru ? "История" : "History"}
+                      </Text>
+                      {[...measRows].reverse().slice(1, 7).map(row => {
+                        const rowFilled = FIELDS.filter(f => row[f.key] != null);
+                        if (rowFilled.length === 0) return null;
+                        return (
+                          <View key={row.id} style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}>
+                            <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: S.muted, minWidth: 58, paddingTop: 3 }}>
+                              {new Date(row.logged_at).toLocaleDateString(ru ? "ru-RU" : "en-US", { day: "numeric", month: "short" })}
+                            </Text>
+                            <View style={{ flex: 1, flexDirection: "row", flexWrap: "wrap", gap: 5 }}>
+                              {rowFilled.map(f => {
+                                const val    = row[f.key] as number;
+                                const latVal = latest[f.key] as number | null;
+                                const delta  = latVal != null ? Math.round((latVal - val) * 10) / 10 : null;
+                                return (
+                                  <View key={f.key} style={{ backgroundColor: S.card2, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3, borderWidth: 1, borderColor: S.border, flexDirection: "row", alignItems: "center", gap: 4 }}>
+                                    <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 11, color: S.muted }}>
+                                      {ru ? f.labelRu : f.labelEn}
+                                    </Text>
+                                    <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 11, color: S.text, fontVariant: ["tabular-nums"] }}>
+                                      {val}
+                                    </Text>
+                                    {delta !== null && delta !== 0 && (
+                                      <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 10, color: delta < 0 ? S.green : S.red }}>
+                                        {delta > 0 ? "+" : ""}{delta}
+                                      </Text>
+                                    )}
+                                  </View>
+                                );
+                              })}
+                            </View>
+                          </View>
+                        );
+                      })}
+                    </View>
                   )}
                 </View>
               );
