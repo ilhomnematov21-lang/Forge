@@ -64,28 +64,82 @@ function WeightLineChart({ data, width, height = 130, accent, S }: {
 }
 
 // ─── Bar chart ────────────────────────────────────────────────────────────────
-function BarChart({ data, height = 90, color, S }: { data: { value: number; label: string }[]; height?: number; color: string; S: any }) {
+const TOOLTIP_W = 108;
+const BAR_GAP   = 3;
+
+function BarChart({ data, height = 90, color, S, formatValue }: {
+  data: { value: number; label: string }[];
+  height?: number;
+  color: string;
+  S: any;
+  formatValue?: (v: number) => string;
+}) {
+  const [activeIdx,   setActiveIdx]   = useState<number | null>(null);
+  const [containerW,  setContainerW]  = useState(0);
+
   if (data.length === 0) return null;
   const values = data.map((d) => d.value);
-  const max = Math.max(...values) || 1;
+  const max    = Math.max(...values) || 1;
+
+  const barW       = containerW > 0 ? (containerW - (data.length - 1) * BAR_GAP) / data.length : 0;
+  const tooltipLeft = activeIdx !== null && barW > 0
+    ? Math.min(Math.max(activeIdx * (barW + BAR_GAP) + barW / 2 - TOOLTIP_W / 2, 0), containerW - TOOLTIP_W)
+    : 0;
+
   return (
-    <View>
-      <View style={{ height, flexDirection: "row", alignItems: "flex-end", gap: 3 }}>
+    <View onLayout={(e) => setContainerW(e.nativeEvent.layout.width)}>
+      {/* Tooltip */}
+      <View style={{ height: 26, marginBottom: 4 }}>
+        {activeIdx !== null && barW > 0 && (
+          <View style={{
+            position: "absolute", left: tooltipLeft, top: 0,
+            width: TOOLTIP_W, backgroundColor: color,
+            borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4,
+            alignItems: "center",
+          }}>
+            <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 11, color: "#14161A" }}>
+              {data[activeIdx].label}
+              {formatValue && data[activeIdx].value > 0 ? ` · ${formatValue(data[activeIdx].value)}` : ""}
+            </Text>
+          </View>
+        )}
+      </View>
+
+      {/* Bars */}
+      <View style={{ height, flexDirection: "row", alignItems: "flex-end", gap: BAR_GAP }}>
         {data.map((d, i) => {
-          const pct  = d.value / max;
-          const barH = Math.max(4, pct * (height - 10));
+          const pct    = d.value / max;
+          const barH   = Math.max(4, pct * (height - 10));
+          const active = activeIdx === i;
           return (
-            <View key={i} style={{ flex: 1, alignItems: "center", justifyContent: "flex-end" }}>
-              <View style={{ width: "100%", height: barH, backgroundColor: color, borderRadius: 4, opacity: 0.35 + pct * 0.65 }} />
-            </View>
+            <TouchableOpacity
+              key={i}
+              style={{ flex: 1, alignItems: "center", justifyContent: "flex-end" }}
+              onPress={() => setActiveIdx(active ? null : i)}
+              activeOpacity={0.75}
+            >
+              <View style={{
+                width: "100%", height: barH,
+                backgroundColor: color,
+                borderRadius: 4,
+                opacity: active ? 1 : 0.35 + pct * 0.65,
+              }} />
+            </TouchableOpacity>
           );
         })}
       </View>
-      <View style={{ flexDirection: "row", gap: 3, marginTop: 4 }}>
+
+      {/* Date labels */}
+      <View style={{ flexDirection: "row", gap: BAR_GAP, marginTop: 4 }}>
         {data.map((d, i) => (
           <View key={i} style={{ flex: 1, alignItems: "center" }}>
             {(i === 0 || i === Math.floor(data.length / 2) || i === data.length - 1) && (
-              <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 10, color: S.muted }}>{d.label}</Text>
+              <Text style={{
+                fontFamily: "HankenGrotesk_400Regular", fontSize: 10,
+                color: activeIdx === i ? color : S.muted,
+              }}>
+                {d.label}
+              </Text>
             )}
           </View>
         ))}
@@ -476,7 +530,7 @@ export default function ProgressScreen() {
             {calByDay.some((d) => d.value > 0) && (
               <View style={{ marginHorizontal: 22, marginBottom: 14, backgroundColor: S.card, borderRadius: 20, borderWidth: 1, borderColor: S.border, padding: 18 }}>
                 <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 14, color: S.text, marginBottom: 14 }}>{t("progress.caloriesByDay")}</Text>
-                <BarChart data={calByDay} height={80} color={S.orange} S={S} />
+                <BarChart data={calByDay} height={80} color={S.orange} S={S} formatValue={v => `${Math.round(v)} ${ru ? "ккал" : "kcal"}`} />
                 {avgCalories !== null && (
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 10 }}>
                     <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: S.orange }} />
@@ -495,7 +549,7 @@ export default function ProgressScreen() {
                 <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 14, color: S.text, marginBottom: 14 }}>
                   {ru ? "Вода по дням" : "Water by day"}
                 </Text>
-                <BarChart data={waterByDay.map(d => ({ ...d, value: Math.round(d.value / 100) / 10 }))} height={80} color={S.water} S={S} />
+                <BarChart data={waterByDay.map(d => ({ ...d, value: Math.round(d.value / 100) / 10 }))} height={80} color={S.water} S={S} formatValue={v => `${v.toFixed(1)} ${ru ? "л" : "L"}`} />
                 {avgWaterL !== null && (
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 10 }}>
                     <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: S.water }} />
@@ -516,7 +570,7 @@ export default function ProgressScreen() {
                 <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 14, color: S.text, marginBottom: 14 }}>
                   {ru ? "Активность по дням" : "Activity by day"}
                 </Text>
-                <BarChart data={actByDay} height={80} color={S.accent} S={S} />
+                <BarChart data={actByDay} height={80} color={S.accent} S={S} formatValue={v => `${Math.round(v)} ${ru ? "мин" : "min"}`} />
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 10 }}>
                   <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: S.accent }} />
                   <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 11, color: S.muted }}>
