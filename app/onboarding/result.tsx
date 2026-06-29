@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   View, Text, TouchableOpacity, SafeAreaView,
   StatusBar, Alert, ActivityIndicator,
@@ -6,6 +6,7 @@ import {
 import { router, useLocalSearchParams } from "expo-router";
 import { useSettings } from "../../lib/settings-context";
 import { supabase } from "../../lib/supabase";
+import { track } from "../../lib/track";
 import { StepDots } from "./_shared";
 import type { Goal, ActivityLevel } from "../../types/database";
 
@@ -35,7 +36,7 @@ function calcBMR(weight: number, height: number, age: number, gender: string): n
   const base = 10 * weight + 6.25 * height - 5 * age;
   if (gender === "male")   return base + 5;
   if (gender === "female") return base - 161;
-  return base - 78; // "other" — midpoint
+  return base - 78;
 }
 
 function calcPlan(
@@ -61,7 +62,12 @@ function calcPlan(
 
 export default function ResultScreen() {
   const { colors: S } = useSettings();
-  const [saving, setSaving] = useState(false);
+  const [saving,     setSaving]     = useState(false);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data: { user } }) => setIsLoggedIn(!!user));
+  }, []);
 
   const params = useLocalSearchParams<{
     goal: string; name?: string; gender: string; age: string; height: string;
@@ -79,39 +85,61 @@ export default function ResultScreen() {
   const plan = calcPlan(weight, height, age, gender, activity, goal);
 
   const MACROS = [
-    { label: "Белки",     value: plan.protein, unit: "г", color: S.protein },
-    { label: "Углеводы",  value: plan.carbs,   unit: "г", color: S.carbs   },
-    { label: "Жиры",      value: plan.fat,     unit: "г", color: S.fat     },
+    { label: "Белки",    value: plan.protein, unit: "г", color: S.protein },
+    { label: "Углеводы", value: plan.carbs,   unit: "г", color: S.carbs   },
+    { label: "Жиры",     value: plan.fat,     unit: "г", color: S.fat     },
   ];
 
-  async function handleStart() {
-    setSaving(true);
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("no user");
+  async function handleContinue() {
+    if (isLoggedIn) {
+      // Пользователь уже авторизован (повторный онбординг) — сохраняем сразу
+      setSaving(true);
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) throw new Error("no user");
 
-      const upsertData: Record<string, unknown> = {
-        id:                   user.id,
-        goal,
-        gender:               gender as "male" | "female" | "other",
-        age,
-        height_cm:            height,
-        weight_kg:            weight,
-        activity_level:       activity,
-        daily_calories_goal:  plan.calories,
-        daily_protein_goal:   plan.protein,
-        daily_carbs_goal:     plan.carbs,
-        daily_fat_goal:       plan.fat,
-        onboarding_completed: true,
-      };
-      if (name) upsertData.name = name;
-      const { error } = await supabase.from("profiles").upsert(upsertData as any);
-
-      if (error) throw error;
-      router.replace("/(tabs)");
-    } catch {
-      Alert.alert("Ошибка", "Не удалось сохранить данные. Проверь соединение и попробуй снова.");
-      setSaving(false);
+        const upsertData: Record<string, unknown> = {
+          id:                   user.id,
+          goal,
+          gender:               gender as "male" | "female" | "other",
+          age,
+          height_cm:            height,
+          weight_kg:            weight,
+          activity_level:       activity,
+          daily_calories_goal:  plan.calories,
+          daily_protein_goal:   plan.protein,
+          daily_carbs_goal:     plan.carbs,
+          daily_fat_goal:       plan.fat,
+          onboarding_completed: true,
+        };
+        if (name) upsertData.name = name;
+        const { error } = await supabase.from("profiles").upsert(upsertData as any);
+        if (error) throw error;
+        track("onboarding_done");
+        router.replace("/(tabs)");
+      } catch {
+        Alert.alert("Ошибка", "Не удалось сохранить данные. Проверь соединение.");
+        setSaving(false);
+      }
+    } else {
+      // Новый пользователь — передаём план в register
+      track("onboarding_done");
+      router.push({
+        pathname: "/(auth)/register",
+        params: {
+          prefilledName: name || undefined,
+          goal,
+          gender,
+          age:      String(age),
+          height:   String(height),
+          weight:   String(weight),
+          activity,
+          calories: String(plan.calories),
+          protein:  String(plan.protein),
+          fat:      String(plan.fat),
+          carbs:    String(plan.carbs),
+        },
+      });
     }
   }
 
@@ -165,9 +193,7 @@ export default function ResultScreen() {
         </View>
 
         {/* Macros */}
-        <View style={{
-          flexDirection: "row", gap: 10, marginBottom: 24,
-        }}>
+        <View style={{ flexDirection: "row", gap: 10, marginBottom: 24 }}>
           {MACROS.map((m) => (
             <View
               key={m.label}
@@ -189,12 +215,13 @@ export default function ResultScreen() {
         </View>
 
         {/* Disclaimer */}
-        <Text style={{ color: S.textSub, fontSize: 14, lineHeight: 20, flex: 1 }}>
-          Это отправная точка на основе расчётных формул. Наблюдай за результатами и корректируй по самочувствию.
+        <Text style={{ color: S.textSub, fontSize: 12, lineHeight: 18, flex: 1 }}>
+          Это отправная точка на основе расчётных формул. Наблюдай за результатами и корректируй по самочувствию.{" "}
+          <Text style={{ color: S.muted }}>Не является медицинским советом.</Text>
         </Text>
 
         <TouchableOpacity
-          onPress={handleStart}
+          onPress={handleContinue}
           disabled={saving}
           activeOpacity={0.85}
           style={{
@@ -207,9 +234,24 @@ export default function ResultScreen() {
         >
           {saving
             ? <ActivityIndicator color="#0D3A35" />
-            : <Text style={{ color: "#0D3A35", fontWeight: "800", fontSize: 17 }}>Начать</Text>
+            : <Text style={{ color: "#0D3A35", fontWeight: "800", fontSize: 17 }}>
+                {isLoggedIn ? "Сохранить план" : "Создать аккаунт и начать"}
+              </Text>
           }
         </TouchableOpacity>
+
+        {!isLoggedIn && (
+          <TouchableOpacity
+            onPress={() => router.push("/(auth)/login")}
+            activeOpacity={0.7}
+            style={{ alignItems: "center", paddingVertical: 14 }}
+          >
+            <Text style={{ color: S.muted, fontSize: 14 }}>
+              Уже есть аккаунт?{" "}
+              <Text style={{ color: S.accent, fontWeight: "600" }}>Войти</Text>
+            </Text>
+          </TouchableOpacity>
+        )}
       </View>
     </SafeAreaView>
   );

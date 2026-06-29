@@ -265,7 +265,7 @@ export default function NutritionScreen() {
         {/* ── AI Meal Plan link ── */}
         <TouchableOpacity activeOpacity={0.85} onPress={() => router.push("/nutrition/meal-plan" as any)}
           style={{ backgroundColor: S.card, borderRadius: 20, borderWidth: 1, borderColor: S.border, padding: 16, flexDirection: "row", alignItems: "center", gap: 14 }}>
-          <View style={{ width: 36, height: 36, borderRadius: 11, backgroundColor: "rgba(199,168,108,0.1)", borderWidth: 1, borderColor: "rgba(199,168,108,0.16)", alignItems: "center", justifyContent: "center" }}>
+          <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: "rgba(199,168,108,0.1)", borderWidth: 1, borderColor: "rgba(199,168,108,0.16)", alignItems: "center", justifyContent: "center" }}>
             <CalendarBlank size={18} color={S.accent} weight="light" />
           </View>
           <View style={{ flex: 1 }}>
@@ -322,7 +322,7 @@ export default function NutritionScreen() {
             <View style={{ padding: 18 }}>
               <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-                  <View style={{ width: 36, height: 36, borderRadius: 11, backgroundColor: `${S.water}18`, borderWidth: 1, borderColor: `${S.water}33`, alignItems: "center", justifyContent: "center" }}>
+                  <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: `${S.water}18`, borderWidth: 1, borderColor: `${S.water}33`, alignItems: "center", justifyContent: "center" }}>
                     <Animated.View style={{ transform: [{ scale: dropScale }] }}>
                       <Drop size={18} color={S.water} weight="light" />
                     </Animated.View>
@@ -349,7 +349,7 @@ export default function NutritionScreen() {
                   <View style={{ flexDirection: "row", gap: 8, marginBottom: 10 }}>
                     {WATER_BTNS.map(btn => (
                       <TouchableOpacity key={btn.ml}
-                        style={{ flex: 1, backgroundColor: `${S.water}18`, borderRadius: 11, borderWidth: 1, borderColor: `${S.water}33`, paddingVertical: 10, alignItems: "center" }}
+                        style={{ flex: 1, backgroundColor: `${S.water}18`, borderRadius: 12, borderWidth: 1, borderColor: `${S.water}33`, paddingVertical: 10, alignItems: "center" }}
                         onPress={() => addWater(btn.ml)} disabled={waterAdding}>
                         <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 12, color: S.water }}>+{btn.ml}</Text>
                         <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 10, color: S.muted, marginTop: 2 }}>{ru ? btn.labelRu : btn.labelEn}</Text>
@@ -358,7 +358,7 @@ export default function NutritionScreen() {
                   </View>
                   <View style={{ flexDirection: "row", gap: 8 }}>
                     <TextInput
-                      style={{ flex: 1, backgroundColor: S.card2, borderWidth: 1, borderColor: `${S.water}33`, borderRadius: 11, paddingHorizontal: 12, paddingVertical: 10, fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: S.text }}
+                      style={{ flex: 1, backgroundColor: S.card2, borderWidth: 1, borderColor: `${S.water}33`, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: S.text }}
                       placeholder={ru ? "мл вручную..." : "ml custom..."}
                       placeholderTextColor={S.muted}
                       keyboardType="number-pad"
@@ -368,7 +368,7 @@ export default function NutritionScreen() {
                       onSubmitEditing={handleCustomAdd}
                     />
                     {waterLogs.length > 0 && (
-                      <TouchableOpacity onPress={undoLastWater} style={{ backgroundColor: S.card2, borderRadius: 11, borderWidth: 1, borderColor: S.border, paddingHorizontal: 14, justifyContent: "center" }}>
+                      <TouchableOpacity onPress={undoLastWater} style={{ backgroundColor: S.card2, borderRadius: 12, borderWidth: 1, borderColor: S.border, paddingHorizontal: 14, justifyContent: "center" }}>
                         <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: S.muted }}>↩</Text>
                       </TouchableOpacity>
                     )}
@@ -387,7 +387,7 @@ export default function NutritionScreen() {
             <View key={key} style={{ backgroundColor: S.card, borderRadius: 20, padding: 18, borderWidth: 1, borderColor: S.border, shadowColor: "#000", shadowOffset: { width: 0, height: 10 }, shadowOpacity: 0.18, shadowRadius: 26, elevation: 4 }}>
               <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 11 }}>
-                  <View style={{ width: 36, height: 36, borderRadius: 11, backgroundColor: "rgba(199,168,108,0.1)", borderWidth: 1, borderColor: "rgba(199,168,108,0.16)", alignItems: "center", justifyContent: "center" }}>
+                  <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: "rgba(199,168,108,0.1)", borderWidth: 1, borderColor: "rgba(199,168,108,0.16)", alignItems: "center", justifyContent: "center" }}>
                     <MealIcon type={key} color={S.accent} />
                   </View>
                   <View>
@@ -424,9 +424,9 @@ export default function NutritionScreen() {
               )}
 
               {mealLogs.length === 0 && (
-                <View style={{ marginTop: 12, paddingTop: 14, borderTopWidth: 1, borderColor: S.border }}>
-                  <Text style={{ fontFamily: "Newsreader_400Regular_Italic", fontSize: 13, color: S.muted }}>
-                    {ru ? "Ничего не добавлено." : "Nothing logged yet."}
+                <View style={{ marginTop: 12, paddingTop: 14, borderTopWidth: 1, borderColor: S.border, flexDirection: "row", alignItems: "center", gap: 10 }}>
+                  <Text style={{ fontFamily: "Newsreader_400Regular_Italic", fontSize: 13, color: S.muted, flex: 1 }}>
+                    {ru ? "Пусто — добавь первый продукт" : "Empty — add your first food"}
                   </Text>
                 </View>
               )}
@@ -435,7 +435,7 @@ export default function NutritionScreen() {
                 <TouchableOpacity
                   activeOpacity={0.85}
                   onPress={() => router.push({ pathname: "/nutrition/add", params: { meal_type: key } })}
-                  style={{ marginTop: 13, height: 42, borderWidth: 1, borderColor: S.border, backgroundColor: "transparent", borderRadius: 13, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7 }}
+                  style={{ marginTop: 13, height: 42, borderWidth: 1, borderColor: S.border, backgroundColor: "transparent", borderRadius: 12, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7 }}
                 >
                   <Plus size={15} color={S.muted} weight="light" />
                   <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 13, color: S.muted, letterSpacing: 0.3 }}>

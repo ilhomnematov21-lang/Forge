@@ -22,8 +22,22 @@
         "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_9tx-yGa2_keBZarBbvt4Ow_2OxRs5wn"
       }
     },
+    "testflight": {
+      "distribution": "store",
+      "ios": {
+        "simulator": false
+      },
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://tgheryqzgnpmohowravh.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_9tx-yGa2_keBZarBbvt4Ow_2OxRs5wn"
+      }
+    },
     "production": {
       "autoIncrement": true,
+      "distribution": "store",
+      "ios": {
+        "simulator": false
+      },
       "environment": "production"
     }
   },

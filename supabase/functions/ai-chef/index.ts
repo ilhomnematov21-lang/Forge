@@ -5,46 +5,74 @@ const ANTHROPIC_API_KEY  = Deno.env.get("ANTHROPIC_API_KEY")!;
 const SUPABASE_URL        = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
-const MODEL        = "claude-haiku-4-5-20251001";
-const MAX_TOKENS   = 2048;
-const DAILY_LIMIT  = 10; // запросов в день на пользователя
+const MODEL            = "claude-haiku-4-5-20251001";
+const MAX_TOKENS       = 2048;
+const DAILY_LIMIT      = 10; // запросов в день на пользователя
+const CACHE_TTL_HOURS  = 24;  // рецепты из одних и тех же ингредиентов не меняются
+
+// Нормализация для cache key: lowercase, разбиваем по знакам препинания/пробелам, сортируем
+function chefTextCacheKey(ingredients: string): string {
+  const normalized = ingredients
+    .toLowerCase()
+    .split(/[,;\s]+/)
+    .map(t => t.trim())
+    .filter(Boolean)
+    .sort()
+    .join(",");
+  return `chef-text:${normalized}`;
+}
+
+// ─── Tool schema (forced structured output) ───────────────────────────────────
+const RECIPE_TOOL = {
+  name: "return_recipes",
+  description: "Return recipes with macros. Always call this tool with your answer.",
+  input_schema: {
+    type: "object",
+    properties: {
+      detected_ingredients: {
+        type: "array", items: { type: "string" },
+        description: "Ingredients detected from photo (omit for text mode)",
+      },
+      recipes: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            name:         { type: "string" },
+            time_minutes: { type: "integer" },
+            servings:     { type: "integer" },
+            ingredients:  { type: "array", items: { type: "string" } },
+            steps:        { type: "array", items: { type: "string" } },
+            nutrition_per_serving: {
+              type: "object",
+              properties: {
+                calories: { type: "integer" },
+                protein:  { type: "number"  },
+                fat:      { type: "number"  },
+                carbs:    { type: "number"  },
+              },
+              required: ["calories", "protein", "fat", "carbs"],
+            },
+          },
+          required: ["name", "time_minutes", "servings", "ingredients", "steps", "nutrition_per_serving"],
+        },
+      },
+    },
+    required: ["recipes"],
+  },
+};
 
 // ─── Prompts ──────────────────────────────────────────────────────────────────
-const PHOTO_PROMPT = `You are an AI chef. Look at the photo and identify all visible food items/ingredients.
-Then create 2–3 real recipes from these ingredients with detailed step-by-step instructions.
-For each recipe calculate exact macros per serving.
-Reply ONLY in JSON, no markdown, no explanations:
-{
-  "detected_ingredients": ["..."],
-  "recipes": [
-    {
-      "name": "Recipe name",
-      "time_minutes": 30,
-      "servings": 2,
-      "ingredients": ["200g chicken breast", "..."],
-      "steps": ["Cut chicken into cubes...", "..."],
-      "nutrition_per_serving": {"calories": 350, "protein": 30, "fat": 8, "carbs": 25}
-    }
-  ]
-}`;
+const PHOTO_PROMPT =
+  "You are an AI chef. Look at the photo and identify all visible food items/ingredients. " +
+  "Then create 2–3 real recipes from these ingredients with detailed step-by-step instructions. " +
+  "Calculate exact macros per serving. Call the return_recipes tool with your answer.";
 
 const textPrompt = (items: string) =>
-  `You are an AI chef. Create 2–3 delicious recipes from the following ingredients: ${items}.
-Use only the listed ingredients (plus basic spices/oil/salt).
-Provide detailed step-by-step instructions and calculate exact macros per serving.
-Reply ONLY in JSON, no markdown, no explanations:
-{
-  "recipes": [
-    {
-      "name": "Recipe name",
-      "time_minutes": 30,
-      "servings": 2,
-      "ingredients": ["200g chicken breast", "..."],
-      "steps": ["Cut...", "..."],
-      "nutrition_per_serving": {"calories": 350, "protein": 30, "fat": 8, "carbs": 25}
-    }
-  ]
-}`;
+  `You are an AI chef. Create 2–3 delicious recipes from these ingredients: ${items}. ` +
+  "Use only the listed ingredients (plus basic spices/oil/salt). " +
+  "Provide detailed step-by-step instructions and calculate exact macros per serving. " +
+  "Call the return_recipes tool with your answer.";
 
 // ─── Handler ──────────────────────────────────────────────────────────────────
 Deno.serve(async (req: Request) => {
@@ -83,7 +111,37 @@ Deno.serve(async (req: Request) => {
       return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: corsHeaders });
     }
 
-    // 2. Rate limit: считаем запросы за сегодня
+    // 2. Парсим запрос (до rate limit — нужно знать mode для кэша)
+    const body = await req.json() as {
+      mode:          "photo" | "text";
+      imageBase64?:  string;
+      ingredients?:  string;
+    };
+
+    // 3. Кэш (только для text-режима — фото всегда уникальны)
+    let cacheKey: string | null = null;
+    if (body.mode === "text" && body.ingredients?.trim()) {
+      const safeIngr = body.ingredients.replace(/[<>{}\\]/g, "").slice(0, 500);
+      cacheKey = chefTextCacheKey(safeIngr);
+
+      const { data: cached } = await supabaseAdmin
+        .from("ai_cache")
+        .select("id, response")
+        .eq("cache_key", cacheKey)
+        .gt("expires_at", new Date().toISOString())
+        .maybeSingle();
+
+      if (cached) {
+        supabaseAdmin
+          .from("ai_cache")
+          .update({ hits: (cached as any).hits + 1 })
+          .eq("id", (cached as any).id)
+          .then(() => {});
+        return new Response(JSON.stringify({ ...(cached as any).response, cached: true }), { headers: corsHeaders });
+      }
+    }
+
+    // 4. Rate limit (только для реальных вызовов Claude)
     const todayStart = new Date();
     todayStart.setHours(0, 0, 0, 0);
 
@@ -101,14 +159,7 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    // 3. Парсим запрос
-    const body = await req.json() as {
-      mode:          "photo" | "text";
-      imageBase64?:  string;
-      ingredients?:  string;
-    };
-
-    // 4. Формируем сообщение для Claude
+    // 5. Формируем сообщение для Claude
     let messages: object[];
     if (body.mode === "photo") {
       if (!body.imageBase64) {
@@ -135,7 +186,7 @@ Deno.serve(async (req: Request) => {
       messages = [{ role: "user", content: textPrompt(safeIngredients) }];
     }
 
-    // 5. Вызываем Claude
+    // 6. Вызываем Claude
     const claudeRes = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: {
@@ -143,7 +194,7 @@ Deno.serve(async (req: Request) => {
         "anthropic-version": "2023-06-01",
         "content-type":      "application/json",
       },
-      body: JSON.stringify({ model: MODEL, max_tokens: MAX_TOKENS, messages }),
+      body: JSON.stringify({ model: MODEL, max_tokens: MAX_TOKENS, messages, tools: [RECIPE_TOOL], tool_choice: { type: "auto" } }),
     });
 
     if (!claudeRes.ok) {
@@ -155,17 +206,32 @@ Deno.serve(async (req: Request) => {
     }
 
     const claudeData = await claudeRes.json();
-    const text: string = claudeData.content?.[0]?.text ?? "";
 
-    // Извлекаем JSON из ответа
-    const match = text.match(/\{[\s\S]*\}/);
-    if (!match) {
-      return new Response(JSON.stringify({ error: "Model did not return JSON" }), { status: 502, headers: corsHeaders });
+    // Извлекаем tool_use блок (гарантированно структурированный JSON)
+    const toolUse = (claudeData.content ?? []).find(
+      (b: any) => b.type === "tool_use" && b.name === "return_recipes",
+    );
+    if (!toolUse) {
+      // Модель не вызвала инструмент — не списываем лимит
+      return new Response(JSON.stringify({ error: "Model did not return structured output" }), { status: 502, headers: corsHeaders });
     }
-    const result = JSON.parse(match[0]);
+    const result = toolUse.input;
 
-    // 6. Логируем использование
-    await supabaseAdmin.from("ai_usage").insert({ user_id: user.id, feature: "ai-chef" });
+    // 7. Логируем использование + сохраняем в кэш (text mode)
+    const saves: Promise<any>[] = [
+      supabaseAdmin.from("ai_usage").insert({ user_id: user.id, feature: "ai-chef" }),
+    ];
+    if (cacheKey) {
+      const expiresAt = new Date();
+      expiresAt.setHours(expiresAt.getHours() + CACHE_TTL_HOURS);
+      saves.push(
+        supabaseAdmin.from("ai_cache").upsert(
+          { cache_key: cacheKey, feature: "ai-chef", response: result, hits: 0, expires_at: expiresAt.toISOString() },
+          { onConflict: "cache_key" },
+        ),
+      );
+    }
+    await Promise.all(saves);
 
     return new Response(JSON.stringify(result), { headers: corsHeaders });
 

@@ -158,7 +158,7 @@ function ProgramCard({
       <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 12 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12, flex: 1 }}>
           <View style={{
-            width: 50, height: 50, borderRadius: 14,
+            width: 50, height: 50, borderRadius: 16,
             backgroundColor: `${prog.accent}18`,
             borderWidth: 1, borderColor: `${prog.accent}28`,
             alignItems: "center", justifyContent: "center",

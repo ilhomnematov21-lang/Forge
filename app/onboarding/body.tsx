@@ -101,7 +101,7 @@ export default function BodyScreen() {
                     activeOpacity={0.75}
                     style={{
                       flex: 1, paddingVertical: 14,
-                      alignItems: "center", borderRadius: 14,
+                      alignItems: "center", borderRadius: 16,
                       backgroundColor: active ? S.accent + "18" : S.card,
                       borderWidth: 1.5,
                       borderColor: active ? S.accent : S.border,
@@ -131,7 +131,7 @@ export default function BodyScreen() {
                   <View style={{
                     flexDirection: "row", alignItems: "center",
                     backgroundColor: S.card, borderWidth: 1, borderColor,
-                    borderRadius: 14, paddingHorizontal: 16,
+                    borderRadius: 16, paddingHorizontal: 16,
                   }}>
                     <TextInput
                       style={{ flex: 1, color: S.text, fontSize: 18, fontWeight: f.value ? "600" : "300", paddingVertical: 14 }}

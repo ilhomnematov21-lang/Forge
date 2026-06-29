@@ -3,13 +3,14 @@ import {
   View, Text, TextInput, TouchableOpacity,
   KeyboardAvoidingView, Platform, ActivityIndicator, Alert, ScrollView,
 } from "react-native";
-import { Link, router } from "expo-router";
+import { Link, router, useLocalSearchParams } from "expo-router";
 import { ArrowLeft } from "phosphor-react-native";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { supabase } from "../../lib/supabase";
 import { useSettings } from "../../lib/settings-context";
+import type { Goal, ActivityLevel } from "../../types/database";
 
 const schema = z.object({
   name:            z.string().min(2, "Введите имя"),
@@ -33,23 +34,88 @@ export default function RegisterScreen() {
   const { colors: S } = useSettings();
   const [loading, setLoading] = useState(false);
 
+  // Plan params passed from onboarding/result.tsx
+  const params = useLocalSearchParams<{
+    prefilledName?: string;
+    goal?:      string;
+    gender?:    string;
+    age?:       string;
+    height?:    string;
+    weight?:    string;
+    activity?:  string;
+    calories?:  string;
+    protein?:   string;
+    fat?:       string;
+    carbs?:     string;
+  }>();
+
+  const hasPlan = !!(params.goal && params.calories);
+
   const { control, handleSubmit, formState: { errors } } = useForm<FormData>({
     resolver: zodResolver(schema),
-    defaultValues: { name: "", email: "", password: "", confirmPassword: "" },
+    defaultValues: {
+      name:            params.prefilledName ?? "",
+      email:           "",
+      password:        "",
+      confirmPassword: "",
+    },
   });
 
   async function onSubmit(data: FormData) {
     setLoading(true);
-    const { error } = await supabase.auth.signUp({
-      email: data.email,
-      password: data.password,
-      options: { data: { name: data.name } },
-    });
-    setLoading(false);
-    if (error) {
-      Alert.alert("Ошибка", error.message);
-    } else {
-      Alert.alert("Успешно!", "Аккаунт создан. Проверь почту для подтверждения.");
+    try {
+      const { data: authData, error } = await supabase.auth.signUp({
+        email: data.email,
+        password: data.password,
+        options: { data: { name: data.name } },
+      });
+
+      if (error) {
+        Alert.alert("Ошибка", error.message);
+        return;
+      }
+
+      const session = authData.session;
+
+      if (session) {
+        // Auto-confirm active — сохраняем профиль сразу
+        const upsertData: Record<string, unknown> = {
+          id:                   session.user.id,
+          name:                 data.name,
+          onboarding_completed: hasPlan,
+        };
+
+        if (hasPlan) {
+          upsertData.goal             = params.goal as Goal;
+          upsertData.gender           = (params.gender ?? "other") as "male" | "female" | "other";
+          upsertData.age              = parseInt(params.age ?? "25", 10);
+          upsertData.height_cm        = parseInt(params.height ?? "170", 10);
+          upsertData.weight_kg        = parseFloat(params.weight ?? "70");
+          upsertData.activity_level   = params.activity as ActivityLevel;
+          upsertData.daily_calories_goal = parseInt(params.calories!, 10);
+          upsertData.daily_protein_goal  = parseInt(params.protein ?? "0", 10);
+          upsertData.daily_fat_goal      = parseInt(params.fat ?? "0", 10);
+          upsertData.daily_carbs_goal    = parseInt(params.carbs ?? "0", 10);
+        }
+
+        await supabase.from("profiles").upsert(upsertData as any);
+        if (hasPlan) {
+          // План сохранён — сразу в приложение
+          router.replace("/(tabs)");
+        }
+        // Иначе: onAuthStateChange в _layout.tsx направит в онбординг
+      } else {
+        // Нужно подтверждение email
+        Alert.alert(
+          "Проверь почту",
+          "Мы отправили ссылку для подтверждения. После подтверждения войди в приложение.",
+          [{ text: "OK", onPress: () => router.replace("/(auth)/login") }],
+        );
+      }
+    } catch {
+      Alert.alert("Ошибка", "Не удалось создать аккаунт. Проверь соединение.");
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -63,7 +129,7 @@ export default function RegisterScreen() {
 
           {/* Back */}
           <TouchableOpacity
-            onPress={() => router.replace("/(auth)/login")}
+            onPress={() => router.back()}
             hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
             style={{ alignSelf: "flex-start", marginBottom: 24 }}
           >
@@ -72,8 +138,14 @@ export default function RegisterScreen() {
 
           {/* Header */}
           <View style={{ alignItems: "center", marginBottom: 32 }}>
-            <Text style={{ fontSize: 32, fontWeight: "900", color: S.text, letterSpacing: -1 }}>Создать аккаунт</Text>
-            <Text style={{ color: S.textSub, marginTop: 8, textAlign: "center" }}>Начни отслеживать прогресс уже сегодня</Text>
+            <Text style={{ fontSize: 32, fontWeight: "900", color: S.text, letterSpacing: -1 }}>
+              {hasPlan ? "Сохранить твой план" : "Создать аккаунт"}
+            </Text>
+            <Text style={{ color: S.textSub, marginTop: 8, textAlign: "center" }}>
+              {hasPlan
+                ? "Создай аккаунт — план сохранится автоматически"
+                : "Начни отслеживать прогресс уже сегодня"}
+            </Text>
           </View>
 
           {/* Form */}
@@ -88,7 +160,7 @@ export default function RegisterScreen() {
                     name={field.name}
                     render={({ field: { onChange, value } }) => (
                       <TextInput
-                        style={{ backgroundColor: S.card, borderWidth: 1, borderColor: err ? S.red : S.border, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 14, fontSize: 15, color: S.text }}
+                        style={{ backgroundColor: S.card, borderWidth: 1, borderColor: err ? S.red : S.border, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14, fontSize: 15, color: S.text }}
                         placeholder={field.placeholder}
                         placeholderTextColor={S.muted}
                         keyboardType={field.keyboard}

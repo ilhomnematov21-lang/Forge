@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { View, Text, TouchableOpacity, ScrollView } from "react-native";
 import { Stack } from "expo-router";
+import { Lightning } from "phosphor-react-native";
 import { useSettings, type Theme, type Lang } from "../lib/settings-context";
 
 function Toggle({ value, onToggle, S }: { value: boolean; onToggle: () => void; S: any }) {
@@ -9,7 +10,7 @@ function Toggle({ value, onToggle, S }: { value: boolean; onToggle: () => void; 
       onPress={onToggle}
       activeOpacity={0.8}
       style={{
-        width: 46, height: 26, borderRadius: 13,
+        width: 46, height: 26, borderRadius: 12,
         backgroundColor: value ? S.accent : S.card2,
         borderWidth: 1, borderColor: value ? S.accent : S.border,
         justifyContent: "center",
@@ -17,7 +18,7 @@ function Toggle({ value, onToggle, S }: { value: boolean; onToggle: () => void; 
       }}
     >
       <View style={{
-        width: 20, height: 20, borderRadius: 10,
+        width: 20, height: 20, borderRadius: 8,
         backgroundColor: value ? "#14161A" : S.muted,
         alignSelf: value ? "flex-end" : "flex-start",
       }} />
@@ -79,7 +80,7 @@ export default function SettingsScreen() {
                 </Text>
                 <Text style={{ color: S.muted, fontSize: 12, marginTop: 2 }}>{item.desc}</Text>
               </View>
-              <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: theme === item.value ? S.cyan : S.border, alignItems: "center", justifyContent: "center" }}>
+              <View style={{ width: 22, height: 22, borderRadius: 12, borderWidth: 2, borderColor: theme === item.value ? S.cyan : S.border, alignItems: "center", justifyContent: "center" }}>
                 {theme === item.value && (
                   <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: S.cyan }} />
                 )}
@@ -94,7 +95,7 @@ export default function SettingsScreen() {
         </Text>
         <View style={{ backgroundColor: S.card, borderRadius: 20, borderWidth: 1, borderColor: S.border, padding: 4, marginBottom: 24 }}>
           <View style={{ flexDirection: "row", alignItems: "center", padding: 14, borderRadius: 16 }}>
-            <Text style={{ fontSize: 28, marginRight: 14 }}>⚡</Text>
+            <Lightning size={28} color={S.accent} weight="light" style={{ marginRight: 14 }} />
             <View style={{ flex: 1 }}>
               <Text style={{ color: S.text, fontWeight: "700", fontSize: 15 }}>
                 {ru ? "Тренировки и питание" : "Workouts & Nutrition"}
@@ -130,7 +131,7 @@ export default function SettingsScreen() {
               <Text style={{ color: lang === item.value ? S.cyan : S.text, fontWeight: "700", fontSize: 16, flex: 1 }}>
                 {item.label}
               </Text>
-              <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: lang === item.value ? S.cyan : S.border, alignItems: "center", justifyContent: "center" }}>
+              <View style={{ width: 22, height: 22, borderRadius: 12, borderWidth: 2, borderColor: lang === item.value ? S.cyan : S.border, alignItems: "center", justifyContent: "center" }}>
                 {lang === item.value && (
                   <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: S.cyan }} />
                 )}

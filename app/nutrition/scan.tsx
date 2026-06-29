@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, Alert, useWindowDimensions } from "react-native";
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from "expo-camera";
 import { router, useLocalSearchParams, Stack, useFocusEffect } from "expo-router";
+import { Camera } from "phosphor-react-native";
 import { useSettings } from "../../lib/settings-context";
 import { mealLabel } from "../../lib/meal-label";
 
@@ -44,7 +45,7 @@ export default function ScanScreen() {
     return (
       <View style={{ flex: 1, backgroundColor: S.bg, alignItems: "center", justifyContent: "center", padding: 32 }}>
         <Stack.Screen options={{ headerShown: false }} />
-        <Text style={{ fontSize: 48, marginBottom: 16 }}>📷</Text>
+        <Camera size={56} color={S.accent} weight="light" style={{ marginBottom: 16 }} />
         <Text style={{ color: S.text, fontSize: 20, fontWeight: "800", textAlign: "center", marginBottom: 8 }}>
           {ru ? "Нужен доступ к камере" : "Camera access required"}
         </Text>
@@ -52,10 +53,10 @@ export default function ScanScreen() {
           {ru ? "Чтобы сканировать штрих-коды продуктов" : "To scan product barcodes"}
         </Text>
         <TouchableOpacity
-          style={{ backgroundColor: S.accent, borderRadius: 16, paddingHorizontal: 32, paddingVertical: 14 }}
+          style={{ backgroundColor: "#C7A86C", borderRadius: 16, paddingHorizontal: 32, paddingVertical: 14 }}
           onPress={requestPermission}
         >
-          <Text style={{ color: "#14161A", fontWeight: "700", fontSize: 15 }}>{ru ? "Разрешить доступ" : "Allow access"}</Text>
+          <Text style={{ color: "#0D3A35", fontWeight: "800", fontSize: 15 }}>{ru ? "Разрешить доступ" : "Allow access"}</Text>
         </TouchableOpacity>
         <TouchableOpacity style={{ marginTop: 16 }} onPress={() => router.back()}>
           <Text style={{ color: S.muted, fontSize: 14 }}>{ru ? "Отмена" : "Cancel"}</Text>
@@ -76,9 +77,19 @@ export default function ScanScreen() {
       if (json.status === 0 || !json.product) {
         Alert.alert(
           ru ? "Продукт не найден" : "Product not found",
-          ru ? "Этого продукта нет в базе. Попробуй другой штрих-код." : "This product isn't in the database. Try another barcode.",
+          ru ? "Этого продукта нет в базе." : "This product isn't in the database.",
           [
             { text: ru ? "Сканировать снова" : "Scan again", onPress: () => { setScanned(false); setLoading(false); } },
+            {
+              text: ru ? "Ввести вручную" : "Enter manually",
+              onPress: () => router.replace({
+                pathname: "/nutrition/add-food",
+                params: {
+                  meal_type,
+                  product: JSON.stringify({ name: "", calories_100g: 0, protein_100g: 0, fat_100g: 0, carbs_100g: 0 }),
+                },
+              }),
+            },
             { text: ru ? "Назад" : "Back", onPress: () => router.back() },
           ]
         );

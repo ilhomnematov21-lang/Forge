@@ -8,6 +8,7 @@ import * as FileSystem from "expo-file-system/legacy";
 import { Camera, Images, Sparkle, Clock, ForkKnife } from "phosphor-react-native";
 import { useSettings } from "../../lib/settings-context";
 import { supabase } from "../../lib/supabase";
+import { track } from "../../lib/track";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 interface NutritionInfo { calories: number; protein: number; fat: number; carbs: number; }
@@ -153,6 +154,7 @@ export default function RecipesScreen() {
         res = await callAIChef({ mode: "text", ingredients: ingredients.trim() });
       }
       setResult(res);
+      track("ai_chef_used", { mode });
     } catch (e: any) {
       const msg: string = e?.message ?? String(e);
       if (msg.startsWith("LIMIT:")) {

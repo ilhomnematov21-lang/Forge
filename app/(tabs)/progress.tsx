@@ -130,16 +130,16 @@ function LogWeightModal({ visible, onClose, onSaved }: { visible: boolean; onClo
                 {t("progress.weightKg")}
               </Text>
               <TextInput
-                style={{ backgroundColor: S.card2, borderWidth: 1, borderColor: S.border, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 16, fontFamily: "Newsreader_400Regular", fontSize: 32, textAlign: "center", color: S.text, marginBottom: 14, fontVariant: ["tabular-nums"] }}
+                style={{ backgroundColor: S.card2, borderWidth: 1, borderColor: S.border, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 16, fontFamily: "Newsreader_400Regular", fontSize: 32, textAlign: "center", color: S.text, marginBottom: 14, fontVariant: ["tabular-nums"] }}
                 placeholder="75.0" placeholderTextColor={S.muted}
                 keyboardType="decimal-pad" value={weight} onChangeText={setWeight} autoFocus
               />
               <TextInput
-                style={{ backgroundColor: S.card2, borderWidth: 1, borderColor: S.border, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 12, fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: S.text, marginBottom: 22 }}
+                style={{ backgroundColor: S.card2, borderWidth: 1, borderColor: S.border, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 12, fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: S.text, marginBottom: 22 }}
                 placeholder={t("progress.notePlaceholder")} placeholderTextColor={S.muted}
                 value={note} onChangeText={setNote}
               />
-              <TouchableOpacity style={{ backgroundColor: S.accent, borderRadius: 14, height: 50, alignItems: "center", justifyContent: "center" }}
+              <TouchableOpacity style={{ backgroundColor: "#C7A86C", borderRadius: 16, height: 50, alignItems: "center", justifyContent: "center" }}
                 onPress={handleSave} disabled={saving}>
                 {saving
                   ? <ActivityIndicator color="#0D3A35" />
@@ -276,7 +276,7 @@ export default function ProgressScreen() {
         {/* ── Progress photos link ── */}
         <TouchableOpacity activeOpacity={0.85} onPress={() => router.push("/progress/photos" as any)}
           style={{ marginHorizontal: 22, marginBottom: 16, backgroundColor: S.card, borderRadius: 20, borderWidth: 1, borderColor: S.border, padding: 16, flexDirection: "row", alignItems: "center", gap: 14 }}>
-          <View style={{ width: 36, height: 36, borderRadius: 11, backgroundColor: "rgba(199,168,108,0.1)", borderWidth: 1, borderColor: "rgba(199,168,108,0.16)", alignItems: "center", justifyContent: "center" }}>
+          <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: "rgba(199,168,108,0.1)", borderWidth: 1, borderColor: "rgba(199,168,108,0.16)", alignItems: "center", justifyContent: "center" }}>
             <Camera size={18} color={S.accent} weight="light" />
           </View>
           <View style={{ flex: 1 }}>
@@ -292,7 +292,7 @@ export default function ProgressScreen() {
         <View style={{ flexDirection: "row", gap: 8, paddingHorizontal: 22, marginBottom: 18 }}>
           {PERIODS.map((p) => (
             <TouchableOpacity key={p} onPress={() => setPeriod(p)}
-              style={{ flex: 1, paddingVertical: 9, borderRadius: 11, alignItems: "center", borderWidth: 1, borderColor: period === p ? S.accent : S.border, backgroundColor: period === p ? `${S.accent}18` : S.card }}>
+              style={{ flex: 1, paddingVertical: 9, borderRadius: 12, alignItems: "center", borderWidth: 1, borderColor: period === p ? S.accent : S.border, backgroundColor: period === p ? `${S.accent}18` : S.card }}>
               <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 13, color: period === p ? S.accent : S.muted }}>
                 {ru ? p.replace("d", "д") : p}
               </Text>
@@ -315,7 +315,7 @@ export default function ProgressScreen() {
                 { icon: <Fire size={18} color={S.orange} weight="fill" />,     label: t("progress.avgCalories"), value: avgCalories !== null ? `${avgCalories}` : "—", sub: t("progress.perDay") },
                 { icon: <Scales size={18} color={S.accent} weight="light" />,  label: t("progress.weight"),      value: latestWeight !== null ? `${latestWeight}` : "—", sub: weightDelta !== null ? `${weightDelta > 0 ? "+" : ""}${weightDelta} ${ru ? "кг" : "kg"}` : (ru ? "кг" : "kg") },
               ].map((s) => (
-                <View key={s.label} style={{ flex: 1, backgroundColor: S.card, borderRadius: 18, borderWidth: 1, borderColor: S.border, padding: 13 }}>
+                <View key={s.label} style={{ flex: 1, backgroundColor: S.card, borderRadius: 20, borderWidth: 1, borderColor: S.border, padding: 13 }}>
                   {s.icon}
                   <Text style={{ fontFamily: "Newsreader_400Regular", fontSize: 22, color: S.text, marginTop: 8, fontVariant: ["tabular-nums"] }}>{s.value}</Text>
                   <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 10, letterSpacing: 0.3, color: S.muted, marginTop: 3 }}>{s.label}</Text>
@@ -335,7 +335,7 @@ export default function ProgressScreen() {
                     ? `${ru ? "За период потеряно" : "Lost"} ${Math.abs(weightDelta)} ${t("common.kg")} · ${ru ? "темп" : "pace"} ${ratePerWeek} ${t("common.kg")}/${ru ? "нед" : "wk"}`
                     : weightDelta > 0.1
                     ? `${ru ? "За период набрано" : "Gained"} ${weightDelta} ${t("common.kg")} · ${ru ? "темп" : "pace"} +${ratePerWeek} ${t("common.kg")}/${ru ? "нед" : "wk"}`
-                    : ru ? "Вес стабилен за период 👍" : "Weight is stable 👍"}
+                    : ru ? "Вес стабилен за период" : "Weight is stable"}
                 </Text>
               </View>
             )}
@@ -351,7 +351,7 @@ export default function ProgressScreen() {
                     </Text>
                   )}
                 </View>
-                <AnimatedPressable style={{ backgroundColor: "#C7A86C", borderRadius: 11, paddingHorizontal: 14, paddingVertical: 8 }} onPress={() => setModal(true)}>
+                <AnimatedPressable style={{ backgroundColor: "#C7A86C", borderRadius: 12, paddingHorizontal: 14, paddingVertical: 8 }} onPress={() => setModal(true)}>
                   <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 12, color: "#0D3A35" }}>{t("progress.logWeight")}</Text>
                 </AnimatedPressable>
               </View>
@@ -370,7 +370,7 @@ export default function ProgressScreen() {
               ) : (
                 <View style={{ alignItems: "center", paddingVertical: 24, gap: 10 }}>
                   <Text style={{ fontFamily: "Newsreader_400Regular_Italic", fontSize: 14, color: S.muted, textAlign: "center" }}>{t("progress.noLogs")}</Text>
-                  <AnimatedPressable style={{ backgroundColor: "#C7A86C", borderRadius: 11, paddingHorizontal: 20, paddingVertical: 10 }} onPress={() => setModal(true)}>
+                  <AnimatedPressable style={{ backgroundColor: "#C7A86C", borderRadius: 12, paddingHorizontal: 20, paddingVertical: 10 }} onPress={() => setModal(true)}>
                     <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 13, color: "#0D3A35" }}>{t("progress.logWeight")}</Text>
                   </AnimatedPressable>
                 </View>
@@ -394,6 +394,29 @@ export default function ProgressScreen() {
             </View>
 
             {/* ── Body measurements ── */}
+            {measRows.length === 0 && (
+              <View style={{ marginHorizontal: 22, marginBottom: 14, backgroundColor: S.card, borderRadius: 20, borderWidth: 1, borderColor: S.border, padding: 18 }}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 14 }}>
+                  <Ruler size={16} color={S.accent} weight="light" />
+                  <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 14, color: S.text }}>
+                    {ru ? "Обмеры тела" : "Body measurements"}
+                  </Text>
+                </View>
+                <View style={{ alignItems: "center", paddingVertical: 16, gap: 10 }}>
+                  <Text style={{ fontFamily: "Newsreader_400Regular_Italic", fontSize: 14, color: S.muted, textAlign: "center" }}>
+                    {ru ? "Отслеживай грудь, талию, бёдра и руки" : "Track chest, waist, hips and arms"}
+                  </Text>
+                  <AnimatedPressable
+                    onPress={() => router.push("/(tabs)/profile")}
+                    style={{ backgroundColor: `${S.accent}18`, borderRadius: 12, paddingHorizontal: 18, paddingVertical: 9, borderWidth: 1, borderColor: `${S.accent}33` }}
+                  >
+                    <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 13, color: S.accent }}>
+                      {ru ? "Добавить в профиле" : "Add in Profile"}
+                    </Text>
+                  </AnimatedPressable>
+                </View>
+              </View>
+            )}
             {measRows.length > 0 && (() => {
               const latest = measRows[measRows.length - 1];
               const first  = measRows.length > 1 ? measRows[0] : null;
@@ -426,7 +449,7 @@ export default function ProgressScreen() {
                       const val   = latest[f.key] as number;
                       const delta = first ? ((first[f.key] as number | null) != null ? Math.round((val - (first[f.key] as number)) * 10) / 10 : null) : null;
                       return (
-                        <View key={f.key} style={{ backgroundColor: S.card2, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, minWidth: 76, alignItems: "center", borderWidth: 1, borderColor: S.border }}>
+                        <View key={f.key} style={{ backgroundColor: S.card2, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 10, minWidth: 76, alignItems: "center", borderWidth: 1, borderColor: S.border }}>
                           <Text style={{ fontFamily: "Newsreader_400Regular", fontSize: 18, color: S.accent, fontVariant: ["tabular-nums"] }}>{val}</Text>
                           <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 10, color: S.muted, marginTop: 2 }}>
                             {ru ? f.labelRu : f.labelEn} {ru ? "см" : "cm"}
@@ -510,14 +533,31 @@ export default function ProgressScreen() {
             <View style={{ marginHorizontal: 22, backgroundColor: S.card, borderRadius: 20, borderWidth: 1, borderColor: S.border, padding: 18 }}>
               <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 14, color: S.text, marginBottom: 14 }}>{t("progress.history")}</Text>
               {workouts.length === 0 ? (
-                <View style={{ alignItems: "center", paddingVertical: 20, gap: 8 }}>
-                  <Text style={{ fontFamily: "Newsreader_400Regular_Italic", fontSize: 14, color: S.muted, textAlign: "center" }}>{t("progress.noHistory")}</Text>
+                <View style={{ alignItems: "center", paddingVertical: 24, gap: 12 }}>
+                  <View style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: `${S.accent}14`, borderWidth: 1, borderColor: `${S.accent}22`, alignItems: "center", justifyContent: "center" }}>
+                    <Barbell size={24} color={S.accent} weight="light" />
+                  </View>
+                  <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 14, color: S.text, textAlign: "center" }}>
+                    {ru ? "Ещё нет тренировок" : "No workouts yet"}
+                  </Text>
+                  <Text style={{ fontFamily: "Newsreader_400Regular_Italic", fontSize: 13, color: S.muted, textAlign: "center" }}>
+                    {ru ? "Первая тренировка появится здесь" : "Your first workout will appear here"}
+                  </Text>
+                  <AnimatedPressable
+                    onPress={() => router.push("/workout/active")}
+                    style={{ backgroundColor: "#C7A86C", borderRadius: 12, paddingHorizontal: 20, paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: 6 }}
+                  >
+                    <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 13, color: "#0D3A35" }}>
+                      {ru ? "Начать тренировку" : "Start Workout"}
+                    </Text>
+                    <ArrowRight size={14} color="#0D3A35" weight="bold" />
+                  </AnimatedPressable>
                 </View>
               ) : (
                 workouts.slice(0, 6).map((w, i) => (
                   <View key={w.id} style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 11, borderBottomWidth: i < Math.min(workouts.length, 6) - 1 ? 1 : 0, borderColor: S.border }}>
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 11 }}>
-                      <View style={{ width: 36, height: 36, borderRadius: 11, backgroundColor: "rgba(199,168,108,0.1)", borderWidth: 1, borderColor: "rgba(199,168,108,0.16)", alignItems: "center", justifyContent: "center" }}>
+                      <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: "rgba(199,168,108,0.1)", borderWidth: 1, borderColor: "rgba(199,168,108,0.16)", alignItems: "center", justifyContent: "center" }}>
                         <Barbell size={18} color={S.accent} weight="light" />
                       </View>
                       <View>

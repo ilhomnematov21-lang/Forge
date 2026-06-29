@@ -48,7 +48,7 @@ export default function AchievementsScreen() {
       ) : (
         <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 48 }}>
           {/* Progress bar */}
-          <View style={{ backgroundColor: S.card, borderRadius: 18, borderWidth: 1, borderColor: S.border, padding: 16, marginVertical: 16 }}>
+          <View style={{ backgroundColor: S.card, borderRadius: 20, borderWidth: 1, borderColor: S.border, padding: 16, marginVertical: 16 }}>
             <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 8 }}>
               <Text style={{ color: S.textSub, fontSize: 13 }}>{ru ? "Получено" : "Unlocked"}</Text>
               <Text style={{ color: S.accent, fontWeight: "700", fontSize: 13 }}>
@@ -71,7 +71,7 @@ export default function AchievementsScreen() {
                   key={a.key}
                   style={{
                     backgroundColor: done ? S.accent + "12" : S.card,
-                    borderRadius: 18, borderWidth: 1,
+                    borderRadius: 20, borderWidth: 1,
                     borderColor: done ? S.accent + "44" : S.border,
                     padding: 16, flexDirection: "row", alignItems: "center", gap: 14,
                   }}
@@ -95,7 +95,7 @@ export default function AchievementsScreen() {
                   </View>
 
                   {done && (
-                    <View style={{ backgroundColor: S.accent + "22", borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4 }}>
+                    <View style={{ backgroundColor: S.accent + "22", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 }}>
                       <Text style={{ color: S.accent, fontSize: 12, fontWeight: "700" }}>✓</Text>
                     </View>
                   )}

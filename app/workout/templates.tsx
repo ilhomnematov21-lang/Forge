@@ -116,7 +116,7 @@ export default function TemplatesScreen() {
                 <TouchableOpacity
                   onPress={() => deleteTemplate(tmpl.id, tmpl.title)}
                   hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                  style={{ backgroundColor: S.red + "18", borderRadius: 10, width: 32, height: 32, alignItems: "center", justifyContent: "center" }}
+                  style={{ backgroundColor: S.red + "18", borderRadius: 8, width: 32, height: 32, alignItems: "center", justifyContent: "center" }}
                 >
                   <Trash size={15} color={S.red} weight="light" />
                 </TouchableOpacity>
@@ -138,7 +138,7 @@ export default function TemplatesScreen() {
 
               <TouchableOpacity
                 onPress={() => startFromTemplate(tmpl)}
-                style={{ backgroundColor: "#C7A86C", borderRadius: 14, paddingVertical: 13, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 }}
+                style={{ backgroundColor: "#C7A86C", borderRadius: 16, paddingVertical: 13, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 }}
               >
                 <Play size={15} color="#0D3A35" weight="fill" />
                 <Text style={{ color: "#0D3A35", fontWeight: "700", fontSize: 14 }}>

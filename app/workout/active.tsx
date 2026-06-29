@@ -7,6 +7,7 @@ import {
 import { router, useLocalSearchParams } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { supabase } from "../../lib/supabase";
+import { track } from "../../lib/track";
 import { useSettings } from "../../lib/settings-context";
 import {
   getExerciseByName, getExercisesByGroup,
@@ -468,6 +469,7 @@ export default function ActiveWorkoutScreen() {
       if (streak >= 7) await unlockAchievement(user.id, "week_streak");
 
       markDayComplete();
+      track("workout_done", { duration_seconds: elapsed, exercises_count: exercises.length });
 
       setTmplTitle(title);
       setSaving(false);
@@ -544,7 +546,7 @@ export default function ActiveWorkoutScreen() {
                   <Text style={{ color: S.muted, fontWeight: "600" }}>{ru ? "Пропустить" : "Skip"}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
-                  style={{ flex: 1, backgroundColor: S.accent, borderRadius: 12, paddingVertical: 13, alignItems: "center" }}
+                  style={{ flex: 1, backgroundColor: "#C7A86C", borderRadius: 12, paddingVertical: 13, alignItems: "center" }}
                   onPress={async () => {
                     const name = tmplTitle.trim();
                     if (name) {
@@ -555,7 +557,7 @@ export default function ActiveWorkoutScreen() {
                     router.replace("/(tabs)/workout");
                   }}
                 >
-                  <Text style={{ color: "#14161A", fontWeight: "700" }}>{ru ? "Сохранить" : "Save"}</Text>
+                  <Text style={{ color: "#0D3A35", fontWeight: "800" }}>{ru ? "Сохранить" : "Save"}</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -660,7 +662,7 @@ export default function ActiveWorkoutScreen() {
                 <TouchableOpacity
                   onPress={() => openSwapPicker(exIdx)}
                   style={{
-                    width: 36, height: 36, borderRadius: 10,
+                    width: 36, height: 36, borderRadius: 8,
                     backgroundColor: S.card2, borderWidth: 1, borderColor: S.border,
                     alignItems: "center", justifyContent: "center", marginRight: 6,
                   }}
@@ -758,7 +760,7 @@ export default function ActiveWorkoutScreen() {
                     <TouchableOpacity
                       onPress={() => toggleDone(exIdx, si)}
                       style={{
-                        width: 50, height: 50, borderRadius: 14,
+                        width: 50, height: 50, borderRadius: 16,
                         backgroundColor: set.done ? S.accent : S.card2,
                         borderWidth: 1.5, borderColor: set.done ? S.accent : S.border,
                         alignItems: "center", justifyContent: "center",
@@ -823,9 +825,9 @@ export default function ActiveWorkoutScreen() {
                   />
                   <TouchableOpacity
                     onPress={() => setNoteExpanded(false)}
-                    style={{ alignSelf: "flex-end", paddingVertical: 6, paddingHorizontal: 12, backgroundColor: S.accent, borderRadius: 10, marginTop: 8 }}
+                    style={{ alignSelf: "flex-end", paddingVertical: 6, paddingHorizontal: 12, backgroundColor: "#C7A86C", borderRadius: 8, marginTop: 8 }}
                   >
-                    <Text style={{ color: "#14161A", fontWeight: "700", fontSize: 13 }}>{ru ? "Готово" : "Done"}</Text>
+                    <Text style={{ color: "#0D3A35", fontWeight: "700", fontSize: 13 }}>{ru ? "Готово" : "Done"}</Text>
                   </TouchableOpacity>
                 </View>
               )}
@@ -857,7 +859,7 @@ export default function ActiveWorkoutScreen() {
           backgroundColor: S.bg,
         }}>
           <TouchableOpacity
-            style={{ backgroundColor: "#C7A86C", borderRadius: 18, paddingVertical: 18, alignItems: "center", shadowColor: "#C7A86C", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.22, shadowRadius: 16, elevation: 4 }}
+            style={{ backgroundColor: "#C7A86C", borderRadius: 20, paddingVertical: 18, alignItems: "center", shadowColor: "#C7A86C", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.22, shadowRadius: 16, elevation: 4 }}
             onPress={finishWorkout}
             disabled={saving}
           >
@@ -879,7 +881,7 @@ export default function ActiveWorkoutScreen() {
               {([60, 90, 120] as const).map(d => (
                 <TouchableOpacity key={d}
                   onPress={() => { setRestDuration(d); setRestTimer({ active: true, remaining: d, total: d }); }}
-                  style={{ flex: 1, paddingVertical: 6, borderRadius: 10, alignItems: "center", backgroundColor: restTimer.total === d ? "#C7A86C18" : "transparent", borderWidth: 1, borderColor: restTimer.total === d ? "#C7A86C" : S.border }}>
+                  style={{ flex: 1, paddingVertical: 6, borderRadius: 8, alignItems: "center", backgroundColor: restTimer.total === d ? "#C7A86C18" : "transparent", borderWidth: 1, borderColor: restTimer.total === d ? "#C7A86C" : S.border }}>
                   <Text style={{ color: restTimer.total === d ? "#C7A86C" : S.muted, fontSize: 12, fontWeight: "700" }}>
                     {d}{ru ? "с" : "s"}
                   </Text>
@@ -917,13 +919,13 @@ export default function ActiveWorkoutScreen() {
             </Text>
             <View style={{ flexDirection: "row", gap: 10, marginTop: 8 }}>
               <TouchableOpacity
-                style={{ flex: 1, backgroundColor: S.card2, borderRadius: 14, paddingVertical: 14, alignItems: "center", borderWidth: 1, borderColor: S.border }}
+                style={{ flex: 1, backgroundColor: S.card2, borderRadius: 16, paddingVertical: 14, alignItems: "center", borderWidth: 1, borderColor: S.border }}
                 onPress={() => setCancelConfirm(false)}
               >
                 <Text style={{ color: S.text, fontWeight: "600", fontSize: 15 }}>{ru ? "Нет" : "No"}</Text>
               </TouchableOpacity>
               <TouchableOpacity
-                style={{ flex: 1, backgroundColor: S.red, borderRadius: 14, paddingVertical: 14, alignItems: "center" }}
+                style={{ flex: 1, backgroundColor: S.red, borderRadius: 16, paddingVertical: 14, alignItems: "center" }}
                 onPress={() => { setCancelConfirm(false); router.replace("/(tabs)/workout"); }}
               >
                 <Text style={{ color: "#fff", fontWeight: "700", fontSize: 15 }}>{ru ? "Да, выйти" : "Yes, exit"}</Text>
@@ -959,12 +961,12 @@ export default function ActiveWorkoutScreen() {
             </View>
             <View style={{ flexDirection: "row", gap: 10, width: "100%", marginTop: 4 }}>
               <TouchableOpacity
-                style={{ flex: 1, backgroundColor: S.card2, borderRadius: 14, paddingVertical: 14, alignItems: "center", borderWidth: 1, borderColor: S.border }}
+                style={{ flex: 1, backgroundColor: S.card2, borderRadius: 16, paddingVertical: 14, alignItems: "center", borderWidth: 1, borderColor: S.border }}
                 onPress={() => { setPrModal(null); setTmplModalVisible(true); }}>
                 <Text style={{ color: S.muted, fontWeight: "600", fontSize: 14 }}>{ru ? "Шаблон" : "Template"}</Text>
               </TouchableOpacity>
               <TouchableOpacity
-                style={{ flex: 2, backgroundColor: "#C7A86C", borderRadius: 14, paddingVertical: 14, alignItems: "center" }}
+                style={{ flex: 2, backgroundColor: "#C7A86C", borderRadius: 16, paddingVertical: 14, alignItems: "center" }}
                 onPress={() => { setPrModal(null); router.replace("/(tabs)/workout"); }}>
                 <Text style={{ color: "#0D3A35", fontWeight: "800", fontSize: 15 }}>{ru ? "Готово!" : "Done!"}</Text>
               </TouchableOpacity>

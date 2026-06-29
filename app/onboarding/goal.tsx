@@ -54,7 +54,7 @@ export default function GoalScreen() {
               >
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
                   <View style={{
-                    width: 20, height: 20, borderRadius: 10,
+                    width: 20, height: 20, borderRadius: 8,
                     borderWidth: 2, borderColor: active ? S.accent : S.border,
                     backgroundColor: active ? S.accent : "transparent",
                     alignItems: "center", justifyContent: "center",

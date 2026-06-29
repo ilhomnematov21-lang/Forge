@@ -5,7 +5,7 @@ import {
   TextInput, KeyboardAvoidingView,
 } from "react-native";
 import { Stack, useFocusEffect } from "expo-router";
-import { Footprints, Heartbeat, Moon } from "phosphor-react-native";
+import { Footprints, Heartbeat, Moon, ArrowsClockwise, Broadcast } from "phosphor-react-native";
 import { useSettings } from "../lib/settings-context";
 import { supabase } from "../lib/supabase";
 
@@ -311,7 +311,7 @@ export default function HealthScreen() {
           <TouchableOpacity onPress={() => syncHealth(false)} disabled={syncing} style={{ marginRight: 16 }}>
             {syncing
               ? <ActivityIndicator size="small" color={S.accent} />
-              : <Text style={{ fontSize: 20 }}>🔄</Text>}
+              : <ArrowsClockwise size={20} color={S.text} weight="light" />}
           </TouchableOpacity>
         ),
       }} />
@@ -330,7 +330,7 @@ export default function HealthScreen() {
             flexDirection: "row", alignItems: "center", gap: 10,
           }}
         >
-          <Text style={{ fontSize: 16 }}>📡</Text>
+          <Broadcast size={16} color={S.muted} weight="light" />
           <Text style={{ color: S.muted, fontSize: 13, flex: 1 }}>
             {syncing ? (ru ? "Получение данных..." : "Fetching data...") : `${syncLabel} · ${ru ? "обновлено сейчас" : "updated now"}`}
           </Text>
@@ -353,7 +353,7 @@ export default function HealthScreen() {
                   style={{ backgroundColor: S.card, borderRadius: 20, borderWidth: 1, borderColor: S.border, padding: 18 }}
                 >
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 14, marginBottom: m.goal ? 12 : 0 }}>
-                    <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: m.color + "22", alignItems: "center", justifyContent: "center" }}>
+                    <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: m.color + "22", alignItems: "center", justifyContent: "center" }}>
                       <MetricIcon type={m.type} color={m.color} size={26} />
                     </View>
                     <View style={{ flex: 1 }}>
@@ -430,7 +430,7 @@ export default function HealthScreen() {
                   {METRICS.find(m => m.type === editType)?.editHint}
                 </Text>
                 <TextInput
-                  style={{ backgroundColor: S.card2, borderWidth: 1, borderColor: S.border, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 14, fontSize: 20, fontWeight: "700", color: S.text, textAlign: "center", fontVariant: ["tabular-nums"] }}
+                  style={{ backgroundColor: S.card2, borderWidth: 1, borderColor: S.border, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14, fontSize: 20, fontWeight: "700", color: S.text, textAlign: "center", fontVariant: ["tabular-nums"] }}
                   keyboardType="decimal-pad"
                   value={editValue}
                   onChangeText={setEditValue}
@@ -438,9 +438,9 @@ export default function HealthScreen() {
                 />
                 <TouchableOpacity
                   onPress={saveManual}
-                  style={{ backgroundColor: S.accent, borderRadius: 16, paddingVertical: 15, alignItems: "center", marginTop: 16 }}
+                  style={{ backgroundColor: "#C7A86C", borderRadius: 16, paddingVertical: 15, alignItems: "center", marginTop: 16 }}
                 >
-                  <Text style={{ color: "#14161A", fontWeight: "700", fontSize: 16 }}>{ru ? "Сохранить" : "Save"}</Text>
+                  <Text style={{ color: "#0D3A35", fontWeight: "800", fontSize: 16 }}>{ru ? "Сохранить" : "Save"}</Text>
                 </TouchableOpacity>
               </View>
             </KeyboardAvoidingView>

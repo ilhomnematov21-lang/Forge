@@ -4,6 +4,7 @@ import {
   TextInput, ActivityIndicator, Alert,
 } from "react-native";
 import { Stack, useFocusEffect } from "expo-router";
+import { Sunrise, Sun, Moon, Apple, CalendarCheck, Sparkle, ForkKnife } from "phosphor-react-native";
 import { useSettings } from "../../lib/settings-context";
 import { supabase } from "../../lib/supabase";
 
@@ -23,17 +24,19 @@ interface Plan {
   plan: DayPlan[];
 }
 
-const MEAL_ICONS: Record<string, string> = {
-  breakfast: "🌅",
-  lunch:     "☀️",
-  dinner:    "🌙",
-  snack:     "🍎",
+type PhosphorIcon = React.ComponentType<{ size?: number; color?: string; weight?: string }>;
+
+const MEAL_ICONS: Record<string, PhosphorIcon> = {
+  breakfast: Sunrise,
+  lunch:     Sun,
+  dinner:    Moon,
+  snack:     Apple,
 };
 
 const GOAL_OPTIONS = [
-  { key: "lose_weight", ru: "🔥 Похудение",   en: "🔥 Weight Loss"  },
-  { key: "gain_muscle", ru: "💪 Набор мышц",   en: "💪 Muscle Gain"  },
-  { key: "maintain",    ru: "⚖️ Поддержание",  en: "⚖️ Stay Fit"     },
+  { key: "lose_weight", ru: "Похудение",   en: "Weight Loss"  },
+  { key: "gain_muscle", ru: "Набор мышц",  en: "Muscle Gain"  },
+  { key: "maintain",    ru: "Поддержание", en: "Stay Fit"     },
 ] as const;
 
 function MacroRow({ n, S, ru }: { n: { calories: number; protein: number; fat: number; carbs: number }; S: any; ru: boolean }) {
@@ -45,7 +48,7 @@ function MacroRow({ n, S, ru }: { n: { calories: number; protein: number; fat: n
         { v: n.fat,      label: ru ? "Ж"    : "F",    color: S.fat     },
         { v: n.carbs,    label: ru ? "У"    : "C",    color: S.carbs   },
       ].map(({ v, label, color }) => (
-        <View key={label} style={{ flex: 1, backgroundColor: color + "18", borderRadius: 10, paddingVertical: 6, alignItems: "center", borderWidth: 1, borderColor: color + "33" }}>
+        <View key={label} style={{ flex: 1, backgroundColor: color + "18", borderRadius: 8, paddingVertical: 6, alignItems: "center", borderWidth: 1, borderColor: color + "33" }}>
           <Text style={{ color, fontWeight: "800", fontSize: 13, fontVariant: ["tabular-nums"] }}>{v}</Text>
           <Text style={{ color, fontSize: 9, marginTop: 1 }}>{label}</Text>
         </View>
@@ -80,7 +83,7 @@ function DayCard({ day, S, ru }: { day: DayPlan; S: any; ru: boolean }) {
           {day.meals.map((meal, i) => (
             <View key={i} style={{ gap: 4 }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                <Text style={{ fontSize: 18 }}>{MEAL_ICONS[meal.type] ?? "🍽"}</Text>
+                {(() => { const MealIcon = MEAL_ICONS[meal.type] ?? ForkKnife; return <MealIcon size={18} color={S.accent} weight="light" />; })()}
                 <Text style={{ color: S.text, fontWeight: "700", fontSize: 15 }}>{meal.name}</Text>
               </View>
               {meal.ingredients?.length > 0 && (
@@ -191,7 +194,7 @@ export default function MealPlanScreen() {
         /* Setup form */
         <View style={{ padding: 20 }}>
           <View style={{ alignItems: "center", paddingTop: 24, paddingBottom: 28 }}>
-            <Text style={{ fontSize: 56 }}>🗓️</Text>
+            <CalendarCheck size={56} color={S.accent} weight="light" />
             <Text style={{ color: S.text, fontSize: 22, fontWeight: "800", marginTop: 12 }}>
               {ru ? "AI составит меню" : "AI Meal Planner"}
             </Text>
@@ -235,7 +238,7 @@ export default function MealPlanScreen() {
                 }}
               >
                 <View style={{
-                  width: 20, height: 20, borderRadius: 10, borderWidth: 2,
+                  width: 20, height: 20, borderRadius: 8, borderWidth: 2,
                   borderColor: goal === g.key ? S.accent : S.border,
                   backgroundColor: goal === g.key ? S.accent : "transparent",
                   marginRight: 12,
@@ -251,8 +254,8 @@ export default function MealPlanScreen() {
             onPress={generate}
             disabled={loading}
             style={{
-              backgroundColor: loading ? S.card2 : S.accent,
-              borderRadius: 18, paddingVertical: 17,
+              backgroundColor: loading ? S.card2 : "#C7A86C",
+              borderRadius: 20, paddingVertical: 17,
               alignItems: "center", flexDirection: "row", justifyContent: "center", gap: 10,
               borderWidth: loading ? 1 : 0, borderColor: S.border,
             }}
@@ -265,8 +268,8 @@ export default function MealPlanScreen() {
                   </Text>
                 </>
               : <>
-                  <Text style={{ fontSize: 18 }}>✨</Text>
-                  <Text style={{ color: "#14161A", fontSize: 16, fontWeight: "800" }}>
+                  <Sparkle size={18} color="#0D3A35" weight="fill" />
+                  <Text style={{ color: "#0D3A35", fontSize: 16, fontWeight: "800" }}>
                     {ru ? "Составить меню" : "Generate Plan"}
                   </Text>
                 </>

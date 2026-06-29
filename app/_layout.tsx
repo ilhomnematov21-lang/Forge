@@ -1,5 +1,6 @@
 import "../global.css";
 import { useEffect, useState } from "react";
+import { track } from "../lib/track";
 import { View, Text, ActivityIndicator, Platform } from "react-native";
 import { Stack, router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
@@ -101,7 +102,10 @@ export default function RootLayout() {
     supabase.auth.getSession().then(async ({ data: { session } }) => {
       clearTimeout(fallback);
       setSession(session);
-      if (session) await checkProfile(session);
+      if (session) {
+        track("app_open");
+        await checkProfile(session);
+      }
       setInitialized(true);
     }).catch(() => {
       clearTimeout(fallback);
@@ -124,7 +128,7 @@ export default function RootLayout() {
   useEffect(() => {
     if (!initialized) return;
     if (!session) {
-      router.replace("/(auth)/login");
+      router.replace("/onboarding/welcome");
       return;
     }
     if (onboardingDone === null) return;
@@ -139,7 +143,7 @@ export default function RootLayout() {
     const accent = dark ? "#C7A86C" : "#7A4E10";
     const text   = dark ? "#E9EBE4" : "#120800";
     const muted  = dark ? "rgba(177,183,171,0.5)" : "#7A5218";
-    const label  = dark ? "ЛЕС · FOREST" : "РАССВЕТ · DAWN";
+    const label  = "FITNESS APP";
 
     return (
       <View style={{ flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: bg }}>

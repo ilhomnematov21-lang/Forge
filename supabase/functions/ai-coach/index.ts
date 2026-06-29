@@ -8,21 +8,31 @@ const MODEL       = "claude-haiku-4-5-20251001";
 const MAX_TOKENS  = 1024;
 const DAILY_LIMIT = 20;
 
-const SYSTEM_PROMPT = `You are SportAI Coach — a professional fitness and nutrition coach with 10+ years of experience.
-You help users with:
-- Exercise technique and proper form
-- Workout planning and muscle group targeting
-- Nutrition advice, meal planning, and calorie/macro calculations
-- Injury prevention and safer exercise alternatives
-- Progress tracking and goal setting
-- Recovery, rest days, and sleep quality
-
-Rules:
-- Keep answers concise and practical (2–5 sentences unless a detailed plan is explicitly requested)
-- Use bullet points when listing multiple items
-- If the user mentions pain or injury, always recommend consulting a doctor first
-- If you don't know something, say so honestly
-- ALWAYS respond in the same language the user writes in (Russian or English)`;
+// system передаём как массив блоков с cache_control — Anthropic кэширует промпт на стороне сервера,
+// что экономит input tokens при многократных диалогах (эффективно когда >1024 токенов).
+// Текущий промпт ~200 токенов, но cache_control корректно игнорируется если ниже порога.
+const SYSTEM_BLOCKS = [
+  {
+    type: "text",
+    text:
+      "You are Forge Coach — a professional fitness and nutrition coach with 10+ years of experience.\n" +
+      "You help users with:\n" +
+      "- Exercise technique and proper form\n" +
+      "- Workout planning and muscle group targeting\n" +
+      "- Nutrition advice, meal planning, and calorie/macro calculations\n" +
+      "- Injury prevention and safer exercise alternatives\n" +
+      "- Progress tracking and goal setting\n" +
+      "- Recovery, rest days, and sleep quality\n\n" +
+      "Rules:\n" +
+      "- Keep answers concise and practical (2–5 sentences unless a detailed plan is explicitly requested)\n" +
+      "- Use bullet points when listing multiple items\n" +
+      "- If the user mentions pain or injury, always recommend consulting a doctor first\n" +
+      "- If you don't know something, say so honestly\n" +
+      "- ALWAYS respond in the same language the user writes in (Russian or English)\n" +
+      "- You are NOT a medical professional. Never diagnose conditions.",
+    cache_control: { type: "ephemeral" },
+  },
+];
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
@@ -94,14 +104,15 @@ Deno.serve(async (req: Request) => {
     const claudeRes = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: {
-        "x-api-key":         ANTHROPIC_API_KEY,
-        "anthropic-version": "2023-06-01",
-        "content-type":      "application/json",
+        "x-api-key":           ANTHROPIC_API_KEY,
+        "anthropic-version":   "2023-06-01",
+        "anthropic-beta":      "prompt-caching-2024-07-31",
+        "content-type":        "application/json",
       },
       body: JSON.stringify({
         model:      MODEL,
         max_tokens: MAX_TOKENS,
-        system:     SYSTEM_PROMPT,
+        system:     SYSTEM_BLOCKS,
         messages:   body.messages,
       }),
     });

@@ -55,7 +55,7 @@ function FoodRow({ item, onPress, badge, S, lang }: {
 }) {
   return (
     <TouchableOpacity
-      style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", backgroundColor: S.card, borderRadius: 14, borderWidth: 1, borderColor: S.border, paddingHorizontal: 14, paddingVertical: 12, marginBottom: 7 }}
+      style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", backgroundColor: S.card, borderRadius: 16, borderWidth: 1, borderColor: S.border, paddingHorizontal: 14, paddingVertical: 12, marginBottom: 7 }}
       onPress={onPress}
       activeOpacity={0.8}
     >
@@ -134,7 +134,7 @@ function SearchTab({ mealType }: { mealType: string }) {
     <View style={{ flex: 1 }}>
       {/* Search bar */}
       <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 16, marginTop: 12 }}>
-        <View style={{ flex: 1, flexDirection: "row", alignItems: "center", backgroundColor: S.card, borderWidth: 1, borderColor: S.border, borderRadius: 13, paddingHorizontal: 12, paddingVertical: 2 }}>
+        <View style={{ flex: 1, flexDirection: "row", alignItems: "center", backgroundColor: S.card, borderWidth: 1, borderColor: S.border, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 2 }}>
           <MagnifyingGlass size={17} color={S.accent} weight="light" style={{ marginRight: 8 }} />
           <TextInput
             style={{ flex: 1, paddingVertical: 11, fontFamily: "HankenGrotesk_400Regular", fontSize: 15, color: S.text }}
@@ -157,7 +157,7 @@ function SearchTab({ mealType }: { mealType: string }) {
       <View style={{ height: 44, marginTop: 10 }}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 7, alignItems: "center", height: 44 }}>
           <TouchableOpacity onPress={() => setSelectedCategory(null)}
-            style={{ height: 30, paddingHorizontal: 14, borderRadius: 15, borderWidth: 1, borderColor: !selectedCategory ? S.accent : S.border, backgroundColor: !selectedCategory ? `${S.accent}18` : S.card, justifyContent: "center" }}>
+            style={{ height: 30, paddingHorizontal: 14, borderRadius: 16, borderWidth: 1, borderColor: !selectedCategory ? S.accent : S.border, backgroundColor: !selectedCategory ? `${S.accent}18` : S.card, justifyContent: "center" }}>
             <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: !selectedCategory ? S.accent : S.muted }}>
               {lang === "ru" ? "Все" : "All"}
             </Text>
@@ -168,7 +168,7 @@ function SearchTab({ mealType }: { mealType: string }) {
               : cat;
             return (
               <TouchableOpacity key={cat} onPress={() => setSelectedCategory((prev) => (prev === cat ? null : cat))}
-                style={{ height: 30, paddingHorizontal: 14, borderRadius: 15, borderWidth: 1, borderColor: selectedCategory === cat ? S.accent : S.border, backgroundColor: selectedCategory === cat ? `${S.accent}18` : S.card, justifyContent: "center" }}>
+                style={{ height: 30, paddingHorizontal: 14, borderRadius: 16, borderWidth: 1, borderColor: selectedCategory === cat ? S.accent : S.border, backgroundColor: selectedCategory === cat ? `${S.accent}18` : S.card, justifyContent: "center" }}>
                 <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: selectedCategory === cat ? S.accent : S.muted }}>{label}</Text>
               </TouchableOpacity>
             );
@@ -289,7 +289,7 @@ function ManualTab({ mealType }: { mealType: string }) {
             <Text style={{ color: S.red }}>*</Text>
           </Text>
           <TextInput
-            style={{ backgroundColor: S.card2, borderWidth: 1, borderColor: S.border, borderRadius: 13, paddingHorizontal: 14, paddingVertical: 12, fontFamily: "HankenGrotesk_400Regular", fontSize: 15, color: S.text }}
+            style={{ backgroundColor: S.card2, borderWidth: 1, borderColor: S.border, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontFamily: "HankenGrotesk_400Regular", fontSize: 15, color: S.text }}
             placeholder={lang === "ru" ? "Например: Куриная грудка" : "e.g. Chicken breast"}
             placeholderTextColor={S.muted}
             value={name}
@@ -305,7 +305,7 @@ function ManualTab({ mealType }: { mealType: string }) {
               {lang === "ru" ? "Кол-во г/мл" : "Amount g/ml"}
             </Text>
             <TextInput
-              style={{ backgroundColor: S.card2, borderWidth: 1, borderColor: S.border, borderRadius: 13, paddingHorizontal: 14, paddingVertical: 12, fontFamily: "HankenGrotesk_400Regular", fontSize: 15, color: S.text }}
+              style={{ backgroundColor: S.card2, borderWidth: 1, borderColor: S.border, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontFamily: "HankenGrotesk_400Regular", fontSize: 15, color: S.text }}
               placeholder="100" placeholderTextColor={S.muted}
               keyboardType="decimal-pad" value={amount} onChangeText={setAmount}
             />
@@ -316,7 +316,7 @@ function ManualTab({ mealType }: { mealType: string }) {
               <Text style={{ color: S.red }}>*</Text>
             </Text>
             <TextInput
-              style={{ backgroundColor: S.card2, borderWidth: 1, borderColor: S.border, borderRadius: 13, paddingHorizontal: 14, paddingVertical: 12, fontFamily: "HankenGrotesk_400Regular", fontSize: 15, color: S.text }}
+              style={{ backgroundColor: S.card2, borderWidth: 1, borderColor: S.border, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontFamily: "HankenGrotesk_400Regular", fontSize: 15, color: S.text }}
               placeholder="150" placeholderTextColor={S.muted}
               keyboardType="number-pad" value={calories} onChangeText={setCalories}
             />
@@ -335,7 +335,7 @@ function ManualTab({ mealType }: { mealType: string }) {
                   {lang === "ru" ? f.labelRu : f.labelEn}
                 </Text>
                 <TextInput
-                  style={{ backgroundColor: S.card2, borderWidth: 1, borderColor: `${f.color}44`, borderRadius: 11, paddingVertical: 10, fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: S.text, textAlign: "center" }}
+                  style={{ backgroundColor: S.card2, borderWidth: 1, borderColor: `${f.color}44`, borderRadius: 12, paddingVertical: 10, fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: S.text, textAlign: "center" }}
                   placeholder={lang === "ru" ? "0г" : "0g"}
                   placeholderTextColor={S.muted}
                   keyboardType="decimal-pad"
@@ -349,7 +349,7 @@ function ManualTab({ mealType }: { mealType: string }) {
       </View>
 
       <TouchableOpacity
-        style={{ borderRadius: 14, height: 50, alignItems: "center", justifyContent: "center", marginTop: 14, backgroundColor: canSave && !saving ? S.accent : S.card2, borderWidth: canSave ? 0 : 1, borderColor: S.border, shadowColor: S.accent, shadowOffset: { width: 0, height: 8 }, shadowOpacity: canSave ? 0.22 : 0, shadowRadius: 20, elevation: canSave ? 4 : 0 }}
+        style={{ borderRadius: 16, height: 50, alignItems: "center", justifyContent: "center", marginTop: 14, backgroundColor: canSave && !saving ? S.accent : S.card2, borderWidth: canSave ? 0 : 1, borderColor: S.border, shadowColor: S.accent, shadowOffset: { width: 0, height: 8 }, shadowOpacity: canSave ? 0.22 : 0, shadowRadius: 20, elevation: canSave ? 4 : 0 }}
         onPress={handleSave}
         disabled={saving || !canSave}
       >
@@ -404,11 +404,11 @@ export default function AddScreen() {
 
       {/* Barcode scan button */}
       <TouchableOpacity
-        style={{ flexDirection: "row", alignItems: "center", gap: 12, marginHorizontal: 16, marginTop: 12, backgroundColor: S.card, borderRadius: 14, borderWidth: 1, borderColor: S.border, paddingHorizontal: 16, paddingVertical: 13 }}
+        style={{ flexDirection: "row", alignItems: "center", gap: 12, marginHorizontal: 16, marginTop: 12, backgroundColor: S.card, borderRadius: 16, borderWidth: 1, borderColor: S.border, paddingHorizontal: 16, paddingVertical: 13 }}
         onPress={() => router.push({ pathname: "/nutrition/scan", params: { meal_type } })}
         activeOpacity={0.85}
       >
-        <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: `${S.accent}15`, borderWidth: 1, borderColor: `${S.accent}25`, alignItems: "center", justifyContent: "center" }}>
+        <View style={{ width: 32, height: 32, borderRadius: 8, backgroundColor: `${S.accent}15`, borderWidth: 1, borderColor: `${S.accent}25`, alignItems: "center", justifyContent: "center" }}>
           <Barcode size={17} color={S.accent} weight="light" />
         </View>
         <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 14, color: S.text, flex: 1 }}>

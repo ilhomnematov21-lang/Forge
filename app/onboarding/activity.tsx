@@ -82,7 +82,7 @@ export default function ActivityScreen() {
                   }}
                 >
                   <View style={{
-                    width: 20, height: 20, borderRadius: 10,
+                    width: 20, height: 20, borderRadius: 8,
                     borderWidth: 2, borderColor: active ? S.accent : S.border,
                     backgroundColor: active ? S.accent : "transparent",
                     alignItems: "center", justifyContent: "center",

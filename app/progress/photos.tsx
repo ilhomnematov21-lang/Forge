@@ -4,6 +4,7 @@ import {
   ActivityIndicator, FlatList, Modal, Dimensions,
 } from "react-native";
 import { Stack, useFocusEffect } from "expo-router";
+import { Camera, ImageSquare } from "phosphor-react-native";
 import * as ImagePicker from "expo-image-picker";
 import * as FileSystem from "expo-file-system/legacy";
 import { useSettings } from "../../lib/settings-context";
@@ -161,7 +162,7 @@ export default function PhotosScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: S.bg }}>
       <Stack.Screen options={{
-        title:            ru ? "Прогресс-фото 📸" : "Progress Photos 📸",
+        title:            ru ? "Прогресс-фото" : "Progress Photos",
         headerShown:      true,
         headerStyle:      { backgroundColor: S.bg },
         headerTintColor:  S.text,
@@ -179,10 +180,10 @@ export default function PhotosScreen() {
 
       {/* Add buttons */}
       <View style={{ flexDirection: "row", gap: 8, padding: 16 }}>
-        {[
-          { label: ru ? "📷 Камера" : "📷 Camera",   src: "camera"  as const },
-          { label: ru ? "🖼️ Галерея" : "🖼️ Gallery", src: "gallery" as const },
-        ].map(btn => (
+        {([
+          { label: ru ? "Камера" : "Camera",   Icon: Camera,      src: "camera"  as const },
+          { label: ru ? "Галерея" : "Gallery", Icon: ImageSquare, src: "gallery" as const },
+        ] as const).map(btn => (
           <TouchableOpacity
             key={btn.src}
             onPress={() => pickAndUpload(btn.src)}
@@ -191,11 +192,15 @@ export default function PhotosScreen() {
               flex: 1, backgroundColor: S.card, borderRadius: 16,
               borderWidth: 1, borderColor: S.border,
               paddingVertical: 13, alignItems: "center",
+              flexDirection: "row", justifyContent: "center", gap: 6,
             }}
           >
             {uploading
               ? <ActivityIndicator size="small" color={S.muted} />
-              : <Text style={{ color: S.text, fontWeight: "600", fontSize: 14 }}>{btn.label}</Text>
+              : <>
+                  <btn.Icon size={15} color={S.text} weight="light" />
+                  <Text style={{ color: S.text, fontWeight: "600", fontSize: 14 }}>{btn.label}</Text>
+                </>
             }
           </TouchableOpacity>
         ))}
@@ -205,7 +210,7 @@ export default function PhotosScreen() {
         <ActivityIndicator style={{ marginTop: 40 }} color={S.accent} />
       ) : photos.length === 0 ? (
         <View style={{ flex: 1, alignItems: "center", justifyContent: "center", paddingBottom: 60, gap: 12 }}>
-          <Text style={{ fontSize: 56 }}>📸</Text>
+          <Camera size={56} color={S.muted} weight="light" />
           <Text style={{ color: S.text, fontSize: 18, fontWeight: "700" }}>
             {ru ? "Пока нет фото" : "No photos yet"}
           </Text>
@@ -251,13 +256,13 @@ export default function PhotosScreen() {
               <View style={{ flexDirection: "row", gap: 12, marginTop: 20 }}>
                 <TouchableOpacity
                   onPress={() => deletePhoto(preview)}
-                  style={{ backgroundColor: "#c0392b22", borderRadius: 14, paddingHorizontal: 20, paddingVertical: 12, borderWidth: 1, borderColor: "#c0392b55" }}
+                  style={{ backgroundColor: "#c0392b22", borderRadius: 16, paddingHorizontal: 20, paddingVertical: 12, borderWidth: 1, borderColor: "#c0392b55" }}
                 >
                   <Text style={{ color: "#e74c3c", fontWeight: "600" }}>{ru ? "Удалить" : "Delete"}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   onPress={() => setPreview(null)}
-                  style={{ backgroundColor: S.card2, borderRadius: 14, paddingHorizontal: 24, paddingVertical: 12, borderWidth: 1, borderColor: S.border }}
+                  style={{ backgroundColor: S.card2, borderRadius: 16, paddingHorizontal: 24, paddingVertical: 12, borderWidth: 1, borderColor: S.border }}
                 >
                   <Text style={{ color: S.text, fontWeight: "600" }}>{ru ? "Закрыть" : "Close"}</Text>
                 </TouchableOpacity>

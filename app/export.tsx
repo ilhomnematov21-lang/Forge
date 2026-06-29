@@ -7,8 +7,11 @@ let Print:   typeof import("expo-print")   | null = null;
 let Sharing: typeof import("expo-sharing") | null = null;
 try { Print   = require("expo-print");   } catch {}
 try { Sharing = require("expo-sharing");  } catch {}
+import { ForkKnife, Barbell, FileText } from "phosphor-react-native";
 import { useSettings } from "../lib/settings-context";
 import { supabase } from "../lib/supabase";
+
+type PhosphorIcon = React.ComponentType<{ size?: number; color?: string; weight?: string }>;
 
 const RANGES = [
   { key: "7d",  ru: "7 дней",    en: "7 days",   days: 7  },
@@ -144,16 +147,16 @@ async function sharePdf(html: string, filename: string, ru: boolean) {
 }
 
 function Card({
-  emoji, title, subtitle, onPress, loading, S, ru,
+  Icon, title, subtitle, onPress, loading, S, ru,
 }: {
-  emoji: string; title: string; subtitle: string;
+  Icon: PhosphorIcon; title: string; subtitle: string;
   onPress: () => void; loading: boolean; S: any; ru: boolean;
 }) {
   return (
     <View style={{ backgroundColor: S.card, borderRadius: 20, borderWidth: 1, borderColor: S.border, padding: 18, marginBottom: 12 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 14, marginBottom: 14 }}>
-        <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: S.card2, alignItems: "center", justifyContent: "center" }}>
-          <Text style={{ fontSize: 24 }}>{emoji}</Text>
+        <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: S.card2, alignItems: "center", justifyContent: "center" }}>
+          <Icon size={24} color={S.accent} weight="light" />
         </View>
         <View style={{ flex: 1 }}>
           <Text style={{ color: S.text, fontWeight: "700", fontSize: 16 }}>{title}</Text>
@@ -164,8 +167,8 @@ function Card({
         onPress={onPress}
         disabled={loading}
         style={{
-          backgroundColor: loading ? S.card2 : S.accent,
-          borderRadius: 14, paddingVertical: 13,
+          backgroundColor: loading ? S.card2 : "#C7A86C",
+          borderRadius: 16, paddingVertical: 13,
           alignItems: "center", flexDirection: "row", justifyContent: "center", gap: 8,
           borderWidth: loading ? 1 : 0, borderColor: S.border,
         }}
@@ -173,8 +176,8 @@ function Card({
         {loading
           ? <ActivityIndicator size="small" color={S.muted} />
           : <>
-              <Text style={{ fontSize: 16 }}>📄</Text>
-              <Text style={{ color: "#14161A", fontWeight: "700", fontSize: 15 }}>{ru ? "Экспорт PDF" : "Export PDF"}</Text>
+              <FileText size={16} color="#0D3A35" weight="bold" />
+              <Text style={{ color: "#0D3A35", fontWeight: "800", fontSize: 15 }}>{ru ? "Экспорт PDF" : "Export PDF"}</Text>
             </>
         }
       </TouchableOpacity>
@@ -285,12 +288,12 @@ export default function ExportScreen() {
               key={r.key}
               onPress={() => setRange(r.key)}
               style={{
-                paddingHorizontal: 16, paddingVertical: 10, borderRadius: 14,
-                backgroundColor: range === r.key ? S.accent : S.card,
+                paddingHorizontal: 16, paddingVertical: 10, borderRadius: 16,
+                backgroundColor: range === r.key ? S.accent + "22" : S.card,
                 borderWidth: 1, borderColor: range === r.key ? S.accent : S.border,
               }}
             >
-              <Text style={{ color: range === r.key ? "#14161A" : S.text, fontWeight: "700", fontSize: 14 }}>
+              <Text style={{ color: range === r.key ? S.accent : S.text, fontWeight: "700", fontSize: 14 }}>
                 {ru ? r.ru : r.en}
               </Text>
             </TouchableOpacity>
@@ -300,7 +303,7 @@ export default function ExportScreen() {
 
       <View style={{ paddingHorizontal: 16 }}>
         <Card
-          emoji="🥗"
+          Icon={ForkKnife}
           title={ru ? "История питания" : "Nutrition History"}
           subtitle={ru ? "КБЖУ, продукты, даты — красивый отчёт" : "Macros, foods, dates — formatted report"}
           onPress={exportNutrition}
@@ -308,7 +311,7 @@ export default function ExportScreen() {
           S={S} ru={ru}
         />
         <Card
-          emoji="🏋️"
+          Icon={Barbell}
           title={ru ? "История тренировок" : "Workout History"}
           subtitle={ru ? "Дата, длительность, название тренировки" : "Date, duration, workout name"}
           onPress={exportWorkouts}

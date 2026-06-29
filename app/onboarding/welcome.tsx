@@ -40,7 +40,14 @@ export default function WelcomeScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View style={{ flex: 1, paddingHorizontal: 24, paddingTop: 56, paddingBottom: 40, minHeight: 640 }}>
+          <View style={{ flex: 1, paddingHorizontal: 24, paddingTop: 24, paddingBottom: 40, minHeight: 640 }}>
+
+            {/* Войти — для тех, кто уже регистрировался */}
+            <View style={{ flexDirection: "row", justifyContent: "flex-end", marginBottom: 24 }}>
+              <TouchableOpacity onPress={() => router.push("/(auth)/login")} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                <Text style={{ color: S.accent, fontWeight: "600", fontSize: 14 }}>Войти</Text>
+              </TouchableOpacity>
+            </View>
 
             {/* Лого */}
             <View style={{ alignItems: "center", marginBottom: 40 }}>
@@ -74,7 +81,7 @@ export default function WelcomeScreen() {
                       key={i}
                       style={{
                         flexDirection: "row", alignItems: "center", gap: 14,
-                        backgroundColor: S.card, borderRadius: 14, padding: 14,
+                        backgroundColor: S.card, borderRadius: 16, padding: 14,
                         borderWidth: 1, borderColor: S.border,
                       }}
                     >

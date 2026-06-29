@@ -6,7 +6,7 @@ import {
 import { router, Stack } from "expo-router";
 import {
   GenderMale, GenderFemale,
-  Flame, Barbell, Scales,
+  Flame, Barbell, Scales, Lightning,
   Camera, ImageSquare, Trash,
 } from "phosphor-react-native";
 import type { ActivityLevel } from "../../types/database";
@@ -52,7 +52,7 @@ export default function EditProfileScreen() {
     backgroundColor: C.card2,
     borderWidth: 1,
     borderColor: C.border,
-    borderRadius: 14,
+    borderRadius: 16,
     paddingHorizontal: 14,
     paddingVertical: 13,
     fontSize: 15,
@@ -348,7 +348,7 @@ export default function EditProfileScreen() {
               </View>
               <View style={{
                 position: "absolute", bottom: 2, right: 2,
-                width: 30, height: 30, borderRadius: 15,
+                width: 30, height: 30, borderRadius: 16,
                 backgroundColor: C.accent,
                 alignItems: "center", justifyContent: "center",
                 borderWidth: 2, borderColor: C.bg,
@@ -385,7 +385,7 @@ export default function EditProfileScreen() {
                     <TouchableOpacity
                       key={g.value}
                       style={{
-                        flex: 1, paddingVertical: 14, borderRadius: 14, borderWidth: 2,
+                        flex: 1, paddingVertical: 14, borderRadius: 16, borderWidth: 2,
                         alignItems: "center", gap: 6,
                         borderColor: sel ? C.accent : C.border,
                         backgroundColor: sel ? C.accent + "22" : C.card2,
@@ -426,7 +426,7 @@ export default function EditProfileScreen() {
                     style={{
                       flexDirection: "row", alignItems: "center",
                       paddingHorizontal: 14, paddingVertical: 11,
-                      borderRadius: 14, borderWidth: 2,
+                      borderRadius: 16, borderWidth: 2,
                       borderColor: activityLevel === al.value ? C.accent : C.border,
                       backgroundColor: activityLevel === al.value ? C.accent + "18" : C.card2,
                     }}
@@ -462,9 +462,12 @@ export default function EditProfileScreen() {
                 <Text style={{ color: C.textSub, fontSize: 13 }}>КБЖУ (цели в день)</Text>
                 <TouchableOpacity
                   onPress={calcMacros}
-                  style={{ backgroundColor: C.accent + "22", borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4, borderWidth: 1, borderColor: C.accent + "55" }}
+                  style={{ backgroundColor: C.accent + "22", borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4, borderWidth: 1, borderColor: C.accent + "55" }}
                 >
-                  <Text style={{ color: C.accent, fontSize: 12, fontWeight: "700" }}>⚡ Рассчитать</Text>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+                    <Lightning size={12} color={C.accent} weight="fill" />
+                    <Text style={{ color: C.accent, fontSize: 12, fontWeight: "700" }}>Рассчитать</Text>
+                  </View>
                 </TouchableOpacity>
               </View>
               <View style={{ flexDirection: "row", gap: 8 }}>
@@ -500,7 +503,7 @@ export default function EditProfileScreen() {
                 key={g.value}
                 style={{
                   flexDirection: "row", alignItems: "center",
-                  padding: 14, borderRadius: 14, borderWidth: 2,
+                  padding: 14, borderRadius: 16, borderWidth: 2,
                   borderColor: goal === g.value ? C.accent : C.border,
                   backgroundColor: goal === g.value ? C.accent + "18" : C.card2,
                 }}
@@ -526,7 +529,7 @@ export default function EditProfileScreen() {
 
           {/* ─── Сохранить ─── */}
           <TouchableOpacity
-            style={{ backgroundColor: C.accent, borderRadius: 18, paddingVertical: 16, alignItems: "center" }}
+            style={{ backgroundColor: C.accent, borderRadius: 20, paddingVertical: 16, alignItems: "center" }}
             onPress={handleSave}
             disabled={saving}
           >

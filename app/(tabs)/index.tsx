@@ -175,8 +175,10 @@ export default function DashboardScreen() {
   const baseProtein = profile?.daily_protein_goal  ?? (baseKcal > 0 ? Math.round(baseKcal * 0.30 / 4) : 180);
   const baseFat     = profile?.daily_fat_goal      ?? (baseKcal > 0 ? Math.round(baseKcal * 0.25 / 9) : 70);
   const baseCarbs   = profile?.daily_carbs_goal    ?? (baseKcal > 0 ? Math.round(baseKcal * 0.45 / 4) : 240);
-  const goalKcal    = baseKcal    + (workoutBonus?.bonusKcal    ?? 0);
-  const goalProtein = baseProtein + (workoutBonus?.bonusProtein ?? 0);
+  // При цели похудения не добавляем надбавку — дефицит калорий должен сохраняться
+  const applyBonus  = !!workoutBonus && profile?.goal !== "lose_weight";
+  const goalKcal    = baseKcal    + (applyBonus ? (workoutBonus?.bonusKcal    ?? 0) : 0);
+  const goalProtein = baseProtein + (applyBonus ? (workoutBonus?.bonusProtein ?? 0) : 0);
   const consumed    = todayFood?.calories ?? 0;
   const remaining   = Math.max(goalKcal - consumed, 0);
 
@@ -252,7 +254,7 @@ export default function DashboardScreen() {
       </TouchableOpacity>
 
       {/* ── Workout bonus badge ── */}
-      {workoutBonus && (
+      {workoutBonus && profile?.goal !== "lose_weight" && (
         <TouchableOpacity
           activeOpacity={0.75}
           onPress={() => Alert.alert(
@@ -262,7 +264,7 @@ export default function DashboardScreen() {
               : `+${workoutBonus.bonusKcal} kcal · +${workoutBonus.bonusProtein}g protein\n\n${workoutBonus.explanation}`,
             [{ text: lang === "ru" ? "Понятно" : "Got it" }]
           )}
-          style={{ flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: `${S.accent}15`, borderWidth: 1, borderColor: `${S.accent}44`, borderRadius: 13, paddingHorizontal: 14, paddingVertical: 10, alignSelf: "flex-start" }}
+          style={{ flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: `${S.accent}15`, borderWidth: 1, borderColor: `${S.accent}44`, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, alignSelf: "flex-start" }}
         >
           <Lightning size={16} color={S.accent} weight="fill" />
           <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 13, color: S.accent }}>
@@ -276,7 +278,7 @@ export default function DashboardScreen() {
         <TouchableOpacity
           activeOpacity={0.85}
           onPress={() => router.push("/health" as any)}
-          style={{ backgroundColor: S.card, borderRadius: 18, borderWidth: 1, borderColor: S.border, paddingHorizontal: 18, paddingVertical: 14 }}
+          style={{ backgroundColor: S.card, borderRadius: 20, borderWidth: 1, borderColor: S.border, paddingHorizontal: 18, paddingVertical: 14 }}
         >
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
             <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 10, letterSpacing: 2.2, textTransform: "uppercase", color: S.muted }}>
@@ -353,7 +355,7 @@ export default function DashboardScreen() {
         </View>
         <AnimatedPressable
           onPress={() => router.push("/workout/active")}
-          style={{ marginTop: 17, height: 48, borderRadius: 14, backgroundColor: "#C7A86C", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, shadowColor: "#C7A86C", shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.22, shadowRadius: 20, elevation: 4 }}
+          style={{ marginTop: 17, height: 48, borderRadius: 16, backgroundColor: "#C7A86C", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, shadowColor: "#C7A86C", shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.22, shadowRadius: 20, elevation: 4 }}
         >
           <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 15, color: "#0D3A35", letterSpacing: 0.2 }}>
             {lang === "ru" ? "Начать тренировку" : "Start Workout"}

@@ -3,7 +3,7 @@ import {
   View, Text, TextInput, TouchableOpacity,
   KeyboardAvoidingView, Platform, ActivityIndicator, Alert, ScrollView,
 } from "react-native";
-import { Link } from "expo-router";
+import { router } from "expo-router";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -114,13 +114,13 @@ export default function LoginScreen() {
                     activeOpacity={0.75}
                     style={{
                       flexDirection: "row", alignItems: "center", gap: 12,
-                      backgroundColor: S.card, borderRadius: 14,
+                      backgroundColor: S.card, borderRadius: 16,
                       borderWidth: 1, borderColor: S.border,
                       paddingHorizontal: 14, paddingVertical: 12,
                     }}
                   >
                     <View style={{
-                      width: 38, height: 38, borderRadius: 19,
+                      width: 38, height: 38, borderRadius: 20,
                       backgroundColor: S.accent + "22",
                       alignItems: "center", justifyContent: "center",
                       flexShrink: 0,
@@ -163,7 +163,7 @@ export default function LoginScreen() {
                     style={{
                       backgroundColor: S.card, borderWidth: 1,
                       borderColor: errors.email ? S.red : S.border,
-                      borderRadius: 14, paddingHorizontal: 16, paddingVertical: 14,
+                      borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14,
                       fontSize: 15, color: S.text,
                     }}
                     placeholder="you@example.com"
@@ -193,7 +193,7 @@ export default function LoginScreen() {
                     style={{
                       backgroundColor: S.card, borderWidth: 1,
                       borderColor: errors.password ? S.red : S.border,
-                      borderRadius: 14, paddingHorizontal: 16, paddingVertical: 14,
+                      borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14,
                       fontSize: 15, color: S.text,
                     }}
                     placeholder="••••••••"
@@ -226,13 +226,16 @@ export default function LoginScreen() {
             </TouchableOpacity>
           </View>
 
-          {/* Ссылка на регистрацию */}
-          <View style={{ flexDirection: "row", justifyContent: "center", marginTop: 24 }}>
-            <Text style={{ color: S.textSub }}>Нет аккаунта? </Text>
-            <Link href="/(auth)/register">
-              <Text style={{ color: S.accent, fontWeight: "700" }}>Зарегистрироваться</Text>
-            </Link>
-          </View>
+          {/* Новый аккаунт — только через онбординг */}
+          <TouchableOpacity
+            onPress={() => router.replace("/onboarding/welcome")}
+            style={{ alignItems: "center", marginTop: 24, paddingVertical: 8 }}
+          >
+            <Text style={{ color: S.muted, fontSize: 14 }}>
+              Нет аккаунта?{" "}
+              <Text style={{ color: S.accent, fontWeight: "600" }}>Начать с нуля</Text>
+            </Text>
+          </TouchableOpacity>
 
         </View>
       </ScrollView>

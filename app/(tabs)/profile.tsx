@@ -25,7 +25,7 @@ function Toggle({ value, onToggle, color, S }: { value: boolean; onToggle: () =>
   return (
     <TouchableOpacity onPress={onToggle} activeOpacity={0.8}
       style={{ width: 42, height: 24, borderRadius: 12, backgroundColor: value ? c : S.card2, borderWidth: 1, borderColor: value ? c : S.border, justifyContent: "center", paddingHorizontal: 2 }}>
-      <View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: value ? "#0D3A35" : S.muted, alignSelf: value ? "flex-end" : "flex-start" }} />
+      <View style={{ width: 18, height: 18, borderRadius: 8, backgroundColor: value ? "#0D3A35" : S.muted, alignSelf: value ? "flex-end" : "flex-start" }} />
     </TouchableOpacity>
   );
 }
@@ -50,13 +50,13 @@ function NotifRow({ icon, label, enabled, hour, color, days, lang, onToggle, onD
         <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 14, color: S.text, flex: 1 }}>{label}</Text>
         {enabled && (
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginRight: 8 }}>
-            <TouchableOpacity onPress={onDec} style={{ width: 28, height: 28, borderRadius: 9, backgroundColor: S.border, borderWidth: 1, borderColor: S.border, alignItems: "center", justifyContent: "center" }}>
+            <TouchableOpacity onPress={onDec} style={{ width: 28, height: 28, borderRadius: 8, backgroundColor: S.border, borderWidth: 1, borderColor: S.border, alignItems: "center", justifyContent: "center" }}>
               <Text style={{ color: S.text, fontSize: 14, lineHeight: 18 }}>−</Text>
             </TouchableOpacity>
             <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 13, color, width: 46, textAlign: "center", fontVariant: ["tabular-nums"] }}>
               {String(hour).padStart(2, "0")}:00
             </Text>
-            <TouchableOpacity onPress={onInc} style={{ width: 28, height: 28, borderRadius: 9, backgroundColor: S.border, borderWidth: 1, borderColor: S.border, alignItems: "center", justifyContent: "center" }}>
+            <TouchableOpacity onPress={onInc} style={{ width: 28, height: 28, borderRadius: 8, backgroundColor: S.border, borderWidth: 1, borderColor: S.border, alignItems: "center", justifyContent: "center" }}>
               <Text style={{ color: S.text, fontSize: 14, lineHeight: 18 }}>+</Text>
             </TouchableOpacity>
           </View>
@@ -87,7 +87,7 @@ function SettingsRow({ icon, label, onPress, color, S }: { icon: React.ReactNode
   return (
     <TouchableOpacity activeOpacity={0.85} onPress={onPress}
       style={{ flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 16, paddingVertical: 15, borderBottomWidth: 1, borderColor: S.border }}>
-      <View style={{ width: 36, height: 36, borderRadius: 11, backgroundColor: "rgba(199,168,108,0.1)", borderWidth: 1, borderColor: "rgba(199,168,108,0.12)", alignItems: "center", justifyContent: "center" }}>
+      <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: "rgba(199,168,108,0.1)", borderWidth: 1, borderColor: "rgba(199,168,108,0.12)", alignItems: "center", justifyContent: "center" }}>
         {icon}
       </View>
       <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 14, color: color ?? S.text, flex: 1 }}>{label}</Text>
@@ -108,11 +108,11 @@ function SimpleNotifRow({ icon, label, enabled, hour, color, onToggle, onDec, on
         <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 14, color: S.text, flex: 1 }}>{label}</Text>
         {enabled && showHour && hour !== undefined && (
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginRight: 8 }}>
-            <TouchableOpacity onPress={onDec} style={{ width: 28, height: 28, borderRadius: 9, backgroundColor: S.border, alignItems: "center", justifyContent: "center" }}>
+            <TouchableOpacity onPress={onDec} style={{ width: 28, height: 28, borderRadius: 8, backgroundColor: S.border, alignItems: "center", justifyContent: "center" }}>
               <Text style={{ color: S.text, fontSize: 14, fontWeight: "600" }}>−</Text>
             </TouchableOpacity>
             <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 14, color: S.text, width: 40, textAlign: "center" }}>{String(hour).padStart(2,"0")}:00</Text>
-            <TouchableOpacity onPress={onInc} style={{ width: 28, height: 28, borderRadius: 9, backgroundColor: S.border, alignItems: "center", justifyContent: "center" }}>
+            <TouchableOpacity onPress={onInc} style={{ width: 28, height: 28, borderRadius: 8, backgroundColor: S.border, alignItems: "center", justifyContent: "center" }}>
               <Text style={{ color: S.text, fontSize: 14, fontWeight: "600" }}>+</Text>
             </TouchableOpacity>
           </View>
@@ -327,7 +327,7 @@ export default function ProfileScreen() {
           { label: t("profile.height"),  value: profile?.height_cm  ? `${profile.height_cm}`  : "—", unit: ru ? "см"   : "cm"   },
           { label: t("profile.calGoal"), value: profile?.daily_calories_goal ? `${profile.daily_calories_goal}` : "—", unit: ru ? "ккал" : "kcal" },
         ].map((s) => (
-          <View key={s.label} style={{ flex: 1, backgroundColor: S.card, borderRadius: 18, borderWidth: 1, borderColor: S.border, padding: 13, alignItems: "center" }}>
+          <View key={s.label} style={{ flex: 1, backgroundColor: S.card, borderRadius: 20, borderWidth: 1, borderColor: S.border, padding: 13, alignItems: "center" }}>
             <Text style={{ fontFamily: "Newsreader_400Regular", fontSize: 22, color: S.text, fontVariant: ["tabular-nums"] }}>{s.value}</Text>
             <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 10, letterSpacing: 0.4, color: S.muted, marginTop: 3 }}>{s.unit}</Text>
             <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 10, color: S.muted, marginTop: 2 }}>{s.label}</Text>
@@ -371,7 +371,7 @@ export default function ProfileScreen() {
                 </Text>
               </View>
               <TouchableOpacity onPress={() => openMeasModal(measurement)}
-                style={{ backgroundColor: "rgba(199,168,108,0.1)", borderRadius: 11, paddingHorizontal: 12, paddingVertical: 6, borderWidth: 1, borderColor: "rgba(199,168,108,0.2)" }}>
+                style={{ backgroundColor: "rgba(199,168,108,0.1)", borderRadius: 12, paddingHorizontal: 12, paddingVertical: 6, borderWidth: 1, borderColor: "rgba(199,168,108,0.2)" }}>
                 <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: S.accent }}>
                   {hasAny ? (ru ? "Обновить" : "Update") : (ru ? "+ Добавить" : "+ Add")}
                 </Text>
@@ -482,7 +482,7 @@ export default function ProfileScreen() {
 
       {/* ── Actions ── */}
       <AnimatedPressable onPress={() => router.push("/profile/edit")}
-        style={{ marginHorizontal: 22, height: 50, borderRadius: 14, backgroundColor: "#C7A86C", alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8, marginBottom: 14, shadowColor: "#C7A86C", shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.22, shadowRadius: 20, elevation: 4 }}>
+        style={{ marginHorizontal: 22, height: 50, borderRadius: 16, backgroundColor: "#C7A86C", alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8, marginBottom: 14, shadowColor: "#C7A86C", shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.22, shadowRadius: 20, elevation: 4 }}>
         <PencilSimple size={17} color="#0D3A35" weight="light" />
         <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 15, color: "#0D3A35" }}>{t("profile.editProfile")}</Text>
       </AnimatedPressable>
@@ -498,14 +498,14 @@ export default function ProfileScreen() {
       <View style={{ marginHorizontal: 22, backgroundColor: S.card, borderRadius: 20, borderWidth: 1, borderColor: S.border, overflow: "hidden", marginBottom: 14 }}>
         <TouchableOpacity activeOpacity={0.85} onPress={handleLogout}
           style={{ flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 16, paddingVertical: 15, borderBottomWidth: 1, borderColor: S.border }}>
-          <View style={{ width: 36, height: 36, borderRadius: 11, backgroundColor: `${S.red}18`, borderWidth: 1, borderColor: `${S.red}22`, alignItems: "center", justifyContent: "center" }}>
+          <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: `${S.red}18`, borderWidth: 1, borderColor: `${S.red}22`, alignItems: "center", justifyContent: "center" }}>
             <SignOut size={16} color={S.red} weight="light" />
           </View>
           <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 14, color: S.red, flex: 1 }}>{t("profile.logout")}</Text>
         </TouchableOpacity>
         <TouchableOpacity activeOpacity={0.85} onPress={handleDeleteAccount}
           style={{ flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 16, paddingVertical: 15 }}>
-          <View style={{ width: 36, height: 36, borderRadius: 11, backgroundColor: `${S.red}10`, borderWidth: 1, borderColor: `${S.red}18`, alignItems: "center", justifyContent: "center" }}>
+          <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: `${S.red}10`, borderWidth: 1, borderColor: `${S.red}18`, alignItems: "center", justifyContent: "center" }}>
             <Trash size={16} color={`${S.red}AA`} weight="light" />
           </View>
           <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 14, color: `${S.red}AA`, flex: 1 }}>{ru ? "Удалить аккаунт" : "Delete Account"}</Text>
@@ -535,14 +535,14 @@ export default function ProfileScreen() {
                   <View key={f.key} style={{ flexDirection: "row", alignItems: "center", paddingVertical: 11, borderBottomWidth: i < MEAS_FIELDS.length - 1 ? 1 : 0, borderColor: S.border }}>
                     <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: S.textSub, flex: 1 }}>{f.label}</Text>
                     <TextInput
-                      style={{ backgroundColor: S.card2, borderWidth: 1, borderColor: S.border, borderRadius: 11, paddingHorizontal: 12, paddingVertical: 9, fontFamily: "HankenGrotesk_600SemiBold", fontSize: 15, color: S.text, textAlign: "center", minWidth: 80, fontVariant: ["tabular-nums"] }}
+                      style={{ backgroundColor: S.card2, borderWidth: 1, borderColor: S.border, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9, fontFamily: "HankenGrotesk_600SemiBold", fontSize: 15, color: S.text, textAlign: "center", minWidth: 80, fontVariant: ["tabular-nums"] }}
                       placeholder="—" placeholderTextColor={S.muted}
                       keyboardType="decimal-pad" value={f.val} onChangeText={f.set as (v: string) => void}
                     />
                     <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: S.muted, marginLeft: 6, width: 20 }}>см</Text>
                   </View>
                 ))}
-                <TouchableOpacity style={{ backgroundColor: S.accent, borderRadius: 14, height: 50, alignItems: "center", justifyContent: "center", marginTop: 20 }}
+                <TouchableOpacity style={{ backgroundColor: "#C7A86C", borderRadius: 16, height: 50, alignItems: "center", justifyContent: "center", marginTop: 20 }}
                   onPress={saveMeasurement} disabled={measSaving}>
                   <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 15, color: "#0D3A35" }}>
                     {measSaving ? "..." : (ru ? "Сохранить" : "Save")}

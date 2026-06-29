@@ -69,7 +69,7 @@ export default function RecordsScreen() {
       {loading ? (
         <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 48, gap: 10, paddingTop: 4 }}>
           {[1, 2, 3, 4].map(i => (
-            <View key={i} style={{ backgroundColor: S.card, borderRadius: 18, borderWidth: 1, borderColor: S.border, padding: 16, flexDirection: "row", alignItems: "center", gap: 14 }}>
+            <View key={i} style={{ backgroundColor: S.card, borderRadius: 20, borderWidth: 1, borderColor: S.border, padding: 16, flexDirection: "row", alignItems: "center", gap: 14 }}>
               <SkeletonBox width={40} height={40} borderRadius={12} />
               <View style={{ flex: 1, gap: 8 }}>
                 <SkeletonBox height={15} width="55%" />
@@ -104,7 +104,7 @@ export default function RecordsScreen() {
             <View
               key={rec.exercise_name}
               style={{
-                backgroundColor: S.card, borderRadius: 18,
+                backgroundColor: S.card, borderRadius: 20,
                 borderWidth: 1, borderColor: S.border,
                 padding: 16, flexDirection: "row", alignItems: "center",
               }}

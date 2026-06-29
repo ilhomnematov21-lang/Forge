@@ -1,7 +1,7 @@
 import { useState, useCallback } from "react";
 import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Alert } from "react-native";
 import { router, Stack, useFocusEffect } from "expo-router";
-import { Trash } from "phosphor-react-native";
+import { Trash, Barbell } from "phosphor-react-native";
 import { supabase } from "../../lib/supabase";
 import { useSettings } from "../../lib/settings-context";
 
@@ -177,7 +177,7 @@ export default function WorkoutHistoryScreen() {
         </View>
       ) : workouts.length === 0 ? (
         <View style={{ flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 40 }}>
-          <Text style={{ fontSize: 52, marginBottom: 16 }}>🏋️</Text>
+          <Barbell size={52} color={S.muted} weight="light" style={{ marginBottom: 16 }} />
           <Text style={{ color: S.text, fontSize: 18, fontWeight: "700", textAlign: "center" }}>{lang === "ru" ? "Нет завершённых тренировок" : "No completed workouts"}</Text>
           <Text style={{ color: S.muted, fontSize: 14, textAlign: "center", marginTop: 8, lineHeight: 20 }}>
             {lang === "ru" ? "После первой тренировки она появится здесь" : "After your first workout it will appear here"}
@@ -213,7 +213,7 @@ export default function WorkoutHistoryScreen() {
                     >
                       {/* Основная строка */}
                       <View style={{ padding: 16, flexDirection: "row", alignItems: "center", gap: 14 }}>
-                        <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: S.accent + "18", alignItems: "center", justifyContent: "center" }}>
+                        <View style={{ width: 44, height: 44, borderRadius: 16, backgroundColor: S.accent + "18", alignItems: "center", justifyContent: "center" }}>
                           <Text style={{ fontSize: 22 }}>🏋️</Text>
                         </View>
 

@@ -3,25 +3,31 @@ import {
   View, Text, TouchableOpacity, ScrollView, SafeAreaView, ActivityIndicator,
 } from "react-native";
 import { router } from "expo-router";
+import {
+  PersonSimpleRun, Barbell, Lightning, Sparkle,
+  ArrowsOut, PersonSimpleWalk, Fire, ArrowLeft,
+} from "phosphor-react-native";
 import { useSettings } from "../../lib/settings-context";
 import { supabase } from "../../lib/supabase";
 import { EXERCISES, MUSCLE_GROUP_EN, type ExerciseInfo } from "../../lib/exercise-data";
 
+type PhosphorIcon = React.ComponentType<{ size?: number; color?: string; weight?: string }>;
+
 // ─── Данные шагов ──────────────────────────────────────────────────────────────
 
-const EQUIPMENT_OPTIONS = [
-  { id: "body",      label: "Только тело",  labelEn: "Bodyweight",  icon: "🏃", desc: "Без снаряжения",        descEn: "No equipment" },
-  { id: "dumbbells", label: "Гантели",      labelEn: "Dumbbells",   icon: "🏋️", desc: "Гантели дома / в зале", descEn: "Dumbbells at home / gym" },
-  { id: "barbell",   label: "Штанга",       labelEn: "Barbell",     icon: "💪", desc: "Полноценный зал",        descEn: "Full gym" },
-  { id: "all",       label: "Всё подряд",   labelEn: "Everything",  icon: "⚡", desc: "Любое оборудование",    descEn: "Any equipment" },
+const EQUIPMENT_OPTIONS: { id: string; label: string; labelEn: string; Icon: PhosphorIcon; desc: string; descEn: string }[] = [
+  { id: "body",      label: "Только тело",  labelEn: "Bodyweight",  Icon: PersonSimpleRun, desc: "Без снаряжения",        descEn: "No equipment" },
+  { id: "dumbbells", label: "Гантели",      labelEn: "Dumbbells",   Icon: Barbell,         desc: "Гантели дома / в зале", descEn: "Dumbbells at home / gym" },
+  { id: "barbell",   label: "Штанга",       labelEn: "Barbell",     Icon: Barbell,         desc: "Полноценный зал",        descEn: "Full gym" },
+  { id: "all",       label: "Всё подряд",   labelEn: "Everything",  Icon: Lightning,       desc: "Любое оборудование",    descEn: "Any equipment" },
 ];
 
-const FOCUS_OPTIONS = [
-  { id: "Всё тело", label: "Всё тело",       labelEn: "Full Body",        icon: "🎯", groups: ["Грудь","Спина","Ноги","Плечи","Пресс"] },
-  { id: "Грудь",    label: "Грудь + Руки",   labelEn: "Chest + Arms",     icon: "🫁", groups: ["Грудь","Руки"] },
-  { id: "Спина",    label: "Спина + Плечи",  labelEn: "Back + Shoulders", icon: "🔱", groups: ["Спина","Плечи"] },
-  { id: "Ноги",     label: "Ноги",           labelEn: "Legs",             icon: "🦵", groups: ["Ноги"] },
-  { id: "Пресс",    label: "Пресс + Кардио", labelEn: "Core + Cardio",    icon: "⚡", groups: ["Пресс","Кардио"] },
+const FOCUS_OPTIONS: { id: string; label: string; labelEn: string; Icon: PhosphorIcon; groups: string[] }[] = [
+  { id: "Всё тело", label: "Всё тело",       labelEn: "Full Body",        Icon: Sparkle,         groups: ["Грудь","Спина","Ноги","Плечи","Пресс"] },
+  { id: "Грудь",    label: "Грудь + Руки",   labelEn: "Chest + Arms",     Icon: Barbell,         groups: ["Грудь","Руки"] },
+  { id: "Спина",    label: "Спина + Плечи",  labelEn: "Back + Shoulders", Icon: ArrowsOut,       groups: ["Спина","Плечи"] },
+  { id: "Ноги",     label: "Ноги",           labelEn: "Legs",             Icon: PersonSimpleWalk, groups: ["Ноги"] },
+  { id: "Пресс",    label: "Пресс + Кардио", labelEn: "Core + Cardio",    Icon: Fire,            groups: ["Пресс","Кардио"] },
 ];
 
 const DURATION_OPTIONS = [
@@ -73,9 +79,9 @@ function StepBar({ step, total, accent }: { step: number; total: number; accent:
 
 // ─── Карточка выбора ──────────────────────────────────────────────────────────
 function OptionCard({
-  icon, label, desc, selected, onPress, accent, S,
+  Icon, label, desc, selected, onPress, accent, S,
 }: {
-  icon: string; label: string; desc?: string;
+  Icon: PhosphorIcon; label: string; desc?: string;
   selected: boolean; onPress: () => void;
   accent: string; S: any;
 }) {
@@ -85,7 +91,7 @@ function OptionCard({
       activeOpacity={0.75}
       style={{
         backgroundColor: selected ? accent + "18" : S.card,
-        borderRadius: 18,
+        borderRadius: 20,
         borderWidth: 2,
         borderColor: selected ? accent : S.border,
         padding: 16,
@@ -95,14 +101,14 @@ function OptionCard({
       }}
     >
       <View style={{ width: 46, height: 46, borderRadius: 12, backgroundColor: selected ? accent + "22" : S.card2, alignItems: "center", justifyContent: "center" }}>
-        <Text style={{ fontSize: 22 }}>{icon}</Text>
+        <Icon size={22} color={selected ? accent : S.muted} weight="light" />
       </View>
       <View style={{ flex: 1 }}>
         <Text style={{ color: selected ? accent : S.text, fontWeight: "700", fontSize: 15 }}>{label}</Text>
         {desc && <Text style={{ color: S.muted, fontSize: 12, marginTop: 2 }}>{desc}</Text>}
       </View>
       <View style={{
-        width: 22, height: 22, borderRadius: 11,
+        width: 22, height: 22, borderRadius: 12,
         borderWidth: 2, borderColor: selected ? accent : S.border,
         backgroundColor: selected ? accent : "transparent",
         alignItems: "center", justifyContent: "center",
@@ -184,7 +190,7 @@ export default function BuilderScreen() {
               {EQUIPMENT_OPTIONS.map((opt) => (
                 <OptionCard
                   key={opt.id}
-                  icon={opt.icon} label={ru ? opt.label : opt.labelEn} desc={ru ? opt.desc : opt.descEn}
+                  Icon={opt.Icon} label={ru ? opt.label : opt.labelEn} desc={ru ? opt.desc : opt.descEn}
                   selected={equipment === opt.id}
                   onPress={() => setEquipment(opt.id)}
                   accent={S.cyan} S={S}
@@ -192,7 +198,7 @@ export default function BuilderScreen() {
               ))}
             </View>
             <TouchableOpacity
-              style={{ backgroundColor: equipment ? S.cyan : S.card, borderRadius: 18, paddingVertical: 18, alignItems: "center", marginTop: 28, opacity: equipment ? 1 : 0.5 }}
+              style={{ backgroundColor: equipment ? S.cyan : S.card, borderRadius: 20, paddingVertical: 18, alignItems: "center", marginTop: 28, opacity: equipment ? 1 : 0.5 }}
               onPress={() => equipment && setStep(2)}
               disabled={!equipment}
             >
@@ -213,7 +219,7 @@ export default function BuilderScreen() {
               {FOCUS_OPTIONS.map((opt) => (
                 <OptionCard
                   key={opt.id}
-                  icon={opt.icon} label={ru ? opt.label : opt.labelEn}
+                  Icon={opt.Icon} label={ru ? opt.label : opt.labelEn}
                   selected={focus === opt.id}
                   onPress={() => setFocus(opt.id)}
                   accent={S.cyan} S={S}
@@ -221,7 +227,7 @@ export default function BuilderScreen() {
               ))}
             </View>
             <TouchableOpacity
-              style={{ backgroundColor: focus ? S.cyan : S.card, borderRadius: 18, paddingVertical: 18, alignItems: "center", marginTop: 28, opacity: focus ? 1 : 0.5 }}
+              style={{ backgroundColor: focus ? S.cyan : S.card, borderRadius: 20, paddingVertical: 18, alignItems: "center", marginTop: 28, opacity: focus ? 1 : 0.5 }}
               onPress={() => focus && setStep(3)}
               disabled={!focus}
             >
@@ -249,7 +255,7 @@ export default function BuilderScreen() {
                     style={{
                       width: "47%",
                       backgroundColor: sel ? S.cyan + "18" : S.card,
-                      borderRadius: 18,
+                      borderRadius: 20,
                       borderWidth: 2,
                       borderColor: sel ? S.cyan : S.border,
                       padding: 20,
@@ -266,11 +272,11 @@ export default function BuilderScreen() {
             </View>
 
             <TouchableOpacity
-              style={{ backgroundColor: duration ? S.cyan : S.card, borderRadius: 18, paddingVertical: 18, alignItems: "center", marginTop: 28, opacity: duration ? 1 : 0.5 }}
+              style={{ backgroundColor: duration ? S.cyan : S.card, borderRadius: 20, paddingVertical: 18, alignItems: "center", marginTop: 28, opacity: duration ? 1 : 0.5 }}
               onPress={() => duration && handleGenerate()}
               disabled={!duration}
             >
-              <Text style={{ color: duration ? "#0d0d0d" : S.muted, fontWeight: "800", fontSize: 16 }}>{ru ? "🎯 Сгенерировать" : "🎯 Generate"}</Text>
+              <Text style={{ color: duration ? "#0d0d0d" : S.muted, fontWeight: "800", fontSize: 16 }}>{ru ? "Сгенерировать" : "Generate"}</Text>
             </TouchableOpacity>
           </>
         )}
@@ -286,7 +292,7 @@ export default function BuilderScreen() {
               <View style={{ flexDirection: "row", gap: 8, marginTop: 10 }}>
                 <View style={{ backgroundColor: S.card2, borderRadius: 20, paddingHorizontal: 12, paddingVertical: 5 }}>
                   <Text style={{ color: S.textSub, fontSize: 12 }}>
-                    {EQUIPMENT_OPTIONS.find((e) => e.id === equipment)?.icon} {EQUIPMENT_OPTIONS.find((e) => e.id === equipment)?.label}
+                    {EQUIPMENT_OPTIONS.find((e) => e.id === equipment)?.label}
                   </Text>
                 </View>
                 <View style={{ backgroundColor: S.card2, borderRadius: 20, paddingHorizontal: 12, paddingVertical: 5 }}>
@@ -305,7 +311,7 @@ export default function BuilderScreen() {
                   key={i}
                   style={{
                     backgroundColor: S.card,
-                    borderRadius: 18,
+                    borderRadius: 20,
                     borderWidth: 1,
                     borderColor: S.border,
                     padding: 16,
@@ -314,7 +320,7 @@ export default function BuilderScreen() {
                     gap: 14,
                   }}
                 >
-                  <View style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: S.cyan + "22", alignItems: "center", justifyContent: "center" }}>
+                  <View style={{ width: 36, height: 36, borderRadius: 8, backgroundColor: S.cyan + "22", alignItems: "center", justifyContent: "center" }}>
                     <Text style={{ color: S.cyan, fontWeight: "800", fontSize: 15 }}>{i + 1}</Text>
                   </View>
                   <View style={{ flex: 1 }}>
@@ -333,21 +339,21 @@ export default function BuilderScreen() {
             {/* Кнопки */}
             <View style={{ gap: 10 }}>
               <TouchableOpacity
-                style={{ backgroundColor: S.accent, borderRadius: 18, paddingVertical: 18, alignItems: "center", opacity: saving ? 0.7 : 1 }}
+                style={{ backgroundColor: "#C7A86C", borderRadius: 16, paddingVertical: 18, alignItems: "center", opacity: saving ? 0.7 : 1 }}
                 onPress={startWorkout}
                 disabled={saving}
               >
                 {saving
-                  ? <ActivityIndicator color="#14161A" />
-                  : <Text style={{ color: "#14161A", fontWeight: "800", fontSize: 16 }}>{ru ? "⚡ Начать тренировку" : "⚡ Start Workout"}</Text>
+                  ? <ActivityIndicator color="#0D3A35" />
+                  : <Text style={{ color: "#0D3A35", fontWeight: "800", fontSize: 16 }}>{ru ? "Начать тренировку" : "Start Workout"}</Text>
                 }
               </TouchableOpacity>
               <TouchableOpacity
-                style={{ backgroundColor: S.card, borderRadius: 18, paddingVertical: 16, alignItems: "center", borderWidth: 1, borderColor: S.border }}
+                style={{ backgroundColor: S.card, borderRadius: 20, paddingVertical: 16, alignItems: "center", borderWidth: 1, borderColor: S.border }}
                 onPress={handleGenerate}
                 disabled={saving}
               >
-                <Text style={{ color: S.text, fontWeight: "600", fontSize: 15 }}>{ru ? "🔄 Перегенерировать" : "🔄 Regenerate"}</Text>
+                <Text style={{ color: S.text, fontWeight: "600", fontSize: 15 }}>{ru ? "Перегенерировать" : "Regenerate"}</Text>
               </TouchableOpacity>
             </View>
           </>

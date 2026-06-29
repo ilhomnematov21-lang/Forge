@@ -188,7 +188,7 @@ export default function CoachScreen() {
             )}
             <View style={{
               maxWidth: "75%",
-              backgroundColor: m.role === "user" ? S.accent : S.card,
+              backgroundColor: m.role === "user" ? "#C7A86C" : S.card,
               borderRadius: 18,
               borderBottomRightRadius: m.role === "user" ? 4 : 18,
               borderBottomLeftRadius:  m.role === "user" ? 18 : 4,
@@ -197,7 +197,7 @@ export default function CoachScreen() {
               borderColor: S.border,
             }}>
               <Text style={{
-                color:      m.role === "user" ? "#14161A" : S.text,
+                color:      m.role === "user" ? "#0D3A35" : S.text,
                 fontSize:   15,
                 lineHeight: 22,
               }}>
@@ -265,13 +265,13 @@ export default function CoachScreen() {
           disabled={!input.trim() || loading}
           style={{
             width: 44, height: 44, borderRadius: 22,
-            backgroundColor: input.trim() && !loading ? S.accent : S.card2,
+            backgroundColor: input.trim() && !loading ? "#C7A86C" : S.card2,
             alignItems: "center", justifyContent: "center",
             borderWidth: input.trim() ? 0 : 1,
             borderColor: S.border,
           }}
         >
-          <Text style={{ fontSize: 20, color: input.trim() && !loading ? "#14161A" : S.muted }}>↑</Text>
+          <Text style={{ fontSize: 20, color: input.trim() && !loading ? "#0D3A35" : S.muted }}>↑</Text>
         </TouchableOpacity>
       </View>
     </KeyboardAvoidingView>

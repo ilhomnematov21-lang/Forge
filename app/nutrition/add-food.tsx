@@ -5,6 +5,7 @@ import {
 } from "react-native";
 import { router, useLocalSearchParams, Stack } from "expo-router";
 import { supabase } from "../../lib/supabase";
+import { track } from "../../lib/track";
 import { upsertSharedFood } from "../../lib/shared-foods";
 import { useSettings } from "../../lib/settings-context";
 import { mealLabel } from "../../lib/meal-label";
@@ -63,6 +64,7 @@ export default function AddFoodScreen() {
         fat_100g:      product.fat_100g,
         carbs_100g:    product.carbs_100g,
       });
+      track("food_log", { meal_type: meal_type as string });
       router.navigate("/(tabs)/nutrition");
     }
   }
@@ -121,13 +123,13 @@ export default function AddFoodScreen() {
         </View>
 
         <TouchableOpacity
-          style={{ backgroundColor: grams > 0 ? S.accent : S.card2, borderRadius: 16, paddingVertical: 16, alignItems: "center", borderWidth: grams > 0 ? 0 : 1, borderColor: S.border }}
+          style={{ backgroundColor: grams > 0 ? "#C7A86C" : S.card2, borderRadius: 16, paddingVertical: 16, alignItems: "center", borderWidth: grams > 0 ? 0 : 1, borderColor: S.border }}
           onPress={handleSave}
           disabled={saving || grams <= 0}
         >
           {saving
-            ? <ActivityIndicator color="#14161A" />
-            : <Text style={{ fontWeight: "700", fontSize: 15, color: grams > 0 ? "#14161A" : S.muted }}>
+            ? <ActivityIndicator color="#0D3A35" />
+            : <Text style={{ fontWeight: "800", fontSize: 15, color: grams > 0 ? "#0D3A35" : S.muted }}>
                 {ru ? `Добавить в ${mealLabel(meal_type as any, "ru")}` : `Add to ${mealLabel(meal_type as any, "en")}`}
               </Text>
           }
