@@ -213,9 +213,10 @@ export default function ProgressScreen() {
   const queryClient = useQueryClient();
   const ru = lang === "ru";
 
-  const [period,       setPeriod]   = useState<Period>("30d");
-  const [modalVisible, setModal]    = useState(false);
-  const [chartWidth,   setChartWidth] = useState(0);
+  const [period,          setPeriod]       = useState<Period>("30d");
+  const [modalVisible,    setModal]        = useState(false);
+  const [chartWidth,      setChartWidth]   = useState(0);
+  const [measHistoryOpen, setMeasHistory]  = useState(false);
 
   // ── Query ──
   const { data, isLoading: loading, refetch } = useProgressData(period);
@@ -528,10 +529,19 @@ export default function ProgressScreen() {
                   {/* ── Measurement history ── */}
                   {measRows.length > 1 && (
                     <View style={{ marginTop: 16, borderTopWidth: 1, borderColor: S.border, paddingTop: 14, gap: 10 }}>
-                      <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 10, letterSpacing: 1.8, textTransform: "uppercase", color: S.muted, marginBottom: 2 }}>
-                        {ru ? "История" : "History"}
-                      </Text>
-                      {[...measRows].reverse().slice(1, 7).map(row => {
+                      <TouchableOpacity
+                        onPress={() => setMeasHistory(o => !o)}
+                        style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
+                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                      >
+                        <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 10, letterSpacing: 1.8, textTransform: "uppercase", color: measHistoryOpen ? S.accent : S.muted }}>
+                          {ru ? "История" : "History"}
+                        </Text>
+                        <Text style={{ fontSize: 10, color: measHistoryOpen ? S.accent : S.muted }}>
+                          {measHistoryOpen ? "▲" : "▼"}
+                        </Text>
+                      </TouchableOpacity>
+                      {measHistoryOpen && [... measRows].reverse().slice(1, 7).map(row => {
                         const rowFilled = FIELDS.filter(f => row[f.key] != null);
                         if (rowFilled.length === 0) return null;
                         return (
