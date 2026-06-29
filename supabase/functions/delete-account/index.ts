@@ -49,7 +49,8 @@ Deno.serve(async (req: Request) => {
     // Удаляем auth user — CASCADE удалит все связанные данные в БД
     const { error: deleteError } = await supabaseAdmin.auth.admin.deleteUser(user.id);
     if (deleteError) {
-      return new Response(JSON.stringify({ error: deleteError.message }), { status: 500, headers: corsHeaders });
+      console.error("[delete-account] deleteUser error:", deleteError.message);
+      return new Response(JSON.stringify({ error: "Internal server error" }), { status: 500, headers: corsHeaders });
     }
 
     return new Response(JSON.stringify({ success: true }), { headers: corsHeaders });

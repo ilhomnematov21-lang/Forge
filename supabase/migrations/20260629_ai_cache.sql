@@ -1,6 +1,6 @@
 -- ai_cache: кэш ответов AI-функций для экономии токенов
 --
--- Используется server-side (service role). RLS не нужен.
+-- Доступ только через service role (Edge Functions).
 -- cache_key — уникальный идентификатор запроса:
 --   ai-meal-plan : "meal-plan:{rounded_calories}:{goal}:{lang}"
 --   ai-chef text : "chef-text:{sha256(sorted_ingredients)}"
@@ -20,11 +20,11 @@ create table if not exists public.ai_cache (
   expires_at  timestamptz not null
 );
 
--- Быстрый поиск по ключу с фильтром на актуальность
-create index if not exists ai_cache_key_live_idx
-  on public.ai_cache (cache_key)
-  where expires_at > now();
+-- RLS включён без политик: service role обходит RLS,
+-- anon/authenticated ключи не получат ни одной строки.
+alter table public.ai_cache enable row level security;
 
+-- Индекс по cache_key (unique constraint уже создаёт его, но явно для ясности)
 -- Для периодической очистки просроченных записей
 create index if not exists ai_cache_expires_idx
   on public.ai_cache (expires_at);

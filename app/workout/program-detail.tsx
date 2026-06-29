@@ -101,7 +101,8 @@ export default function ProgramDetailScreen() {
       } else {
         await supabase.from("user_program_progress")
           .update({ last_activity_at: new Date().toISOString() })
-          .eq("id", progressId);
+          .eq("id", progressId)
+          .eq("user_id", user.id);
       }
 
       // Create planned workout from day's exercises
