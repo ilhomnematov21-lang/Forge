@@ -600,3 +600,7 @@ export function getExerciseByName(name: string): ExerciseInfo | undefined {
 export function getExercisesByGroup(group: string): ExerciseInfo[] {
   return EXERCISES.filter((e) => e.muscleGroup === group);
 }
+
+export function getVideoSearchUrl(videoQuery: string): string {
+  return `https://www.youtube.com/results?search_query=${encodeURIComponent(videoQuery)}`;
+}

@@ -1,9 +1,11 @@
 import { useState, useCallback } from "react";
-import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Platform } from "react-native";
+import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Platform, Linking } from "react-native";
 import { router, Stack, useLocalSearchParams, useFocusEffect } from "expo-router";
+import { Play } from "phosphor-react-native";
 import { useSettings } from "../../lib/settings-context";
 import { PROGRAMS } from "../../lib/programs-data";
 import { supabase } from "../../lib/supabase";
+import { getExerciseByName, getVideoSearchUrl } from "../../lib/exercise-data";
 import type { ProgramDay, UserProgramProgress } from "../../types/database";
 
 export default function ProgramDetailScreen() {
@@ -12,10 +14,19 @@ export default function ProgramDetailScreen() {
 
   const prog = PROGRAMS.find(p => p.id === programId);
 
-  const [days,     setDays]     = useState<ProgramDay[]>([]);
-  const [progress, setProgress] = useState<UserProgramProgress | null>(null);
-  const [loading,  setLoading]  = useState(true);
-  const [starting, setStarting] = useState(false);
+  const [days,         setDays]         = useState<ProgramDay[]>([]);
+  const [progress,     setProgress]     = useState<UserProgramProgress | null>(null);
+  const [loading,      setLoading]      = useState(true);
+  const [starting,     setStarting]     = useState(false);
+  const [expandedDays, setExpandedDays] = useState<Set<string>>(new Set());
+
+  function toggleDay(dayId: string) {
+    setExpandedDays(prev => {
+      const next = new Set(prev);
+      next.has(dayId) ? next.delete(dayId) : next.add(dayId);
+      return next;
+    });
+  }
 
   useFocusEffect(useCallback(() => {
     if (!programId) return;
@@ -204,44 +215,84 @@ export default function ProgramDetailScreen() {
                         borderRadius: 16,
                         borderWidth: 1,
                         borderColor: isDone ? prog.accent + "44" : isNext ? prog.accent + "55" : S.border,
-                        padding: 16,
-                        flexDirection: "row",
-                        alignItems: "center",
-                        gap: 14,
+                        overflow: "hidden",
                       }}
                     >
-                      {/* Day badge */}
-                      <View style={{
-                        width: 40, height: 40, borderRadius: 12, flexShrink: 0,
-                        backgroundColor: isDone ? prog.accent : isNext ? prog.accent + "22" : S.card2,
-                        alignItems: "center", justifyContent: "center",
-                      }}>
-                        {isDone
-                          ? <Text style={{ color: "#14161A", fontSize: 18, fontWeight: "800" }}>✓</Text>
-                          : <Text style={{ color: isNext ? prog.accent : S.muted, fontSize: 14, fontWeight: "800" }}>
-                              {day.day_number}
-                            </Text>
-                        }
-                      </View>
-
-                      <View style={{ flex: 1 }}>
-                        <Text style={{
-                          color: isDone ? S.text : isNext ? S.text : S.textSub,
-                          fontWeight: "700", fontSize: 15,
+                      {/* Row */}
+                      <View style={{ flexDirection: "row", alignItems: "center", padding: 16, gap: 14 }}>
+                        {/* Day badge */}
+                        <View style={{
+                          width: 40, height: 40, borderRadius: 12, flexShrink: 0,
+                          backgroundColor: isDone ? prog.accent : isNext ? prog.accent + "22" : S.card2,
+                          alignItems: "center", justifyContent: "center",
                         }}>
-                          {day.title}
-                        </Text>
-                        {day.focus && (
-                          <Text style={{ color: S.muted, fontSize: 12, marginTop: 1 }}>{day.focus}</Text>
+                          {isDone
+                            ? <Text style={{ color: "#14161A", fontSize: 18, fontWeight: "800" }}>✓</Text>
+                            : <Text style={{ color: isNext ? prog.accent : S.muted, fontSize: 14, fontWeight: "800" }}>
+                                {day.day_number}
+                              </Text>
+                          }
+                        </View>
+
+                        <View style={{ flex: 1 }}>
+                          <Text style={{
+                            color: isDone ? S.text : isNext ? S.text : S.textSub,
+                            fontWeight: "700", fontSize: 15,
+                          }}>
+                            {day.title}
+                          </Text>
+                          {day.focus && (
+                            <Text style={{ color: S.muted, fontSize: 12, marginTop: 1 }}>{day.focus}</Text>
+                          )}
+                          <Text style={{ color: S.muted, fontSize: 11, marginTop: 2 }}>
+                            {day.exercises.length} {lang === "ru" ? "упражнений" : "exercises"}
+                          </Text>
+                        </View>
+
+                        {isNext && (
+                          <View style={{ backgroundColor: prog.accent + "22", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 }}>
+                            <Text style={{ color: prog.accent, fontSize: 11, fontWeight: "700" }}>{lang === "ru" ? "Далее" : "Next"}</Text>
+                          </View>
                         )}
-                        <Text style={{ color: S.muted, fontSize: 11, marginTop: 2 }}>
-                          {day.exercises.length} {lang === "ru" ? "упражнений" : "exercises"}
-                        </Text>
+
+                        <TouchableOpacity
+                          onPress={() => toggleDay(day.id)}
+                          hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                        >
+                          <Text style={{ color: S.muted, fontSize: 16, lineHeight: 16 }}>
+                            {expandedDays.has(day.id) ? "▲" : "▼"}
+                          </Text>
+                        </TouchableOpacity>
                       </View>
 
-                      {isNext && (
-                        <View style={{ backgroundColor: prog.accent + "22", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 }}>
-                          <Text style={{ color: prog.accent, fontSize: 11, fontWeight: "700" }}>{lang === "ru" ? "Далее" : "Next"}</Text>
+                      {/* Expanded exercises list */}
+                      {expandedDays.has(day.id) && (
+                        <View style={{ borderTopWidth: 1, borderColor: S.border, paddingHorizontal: 14, paddingVertical: 10, gap: 2 }}>
+                          {day.exercises.map((ex, i) => {
+                            const info = getExerciseByName(ex.name);
+                            return (
+                              <View key={i} style={{ flexDirection: "row", alignItems: "center", paddingVertical: 5 }}>
+                                <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: prog.accent + "99", marginRight: 10, marginLeft: 2 }} />
+                                <Text style={{ flex: 1, color: S.textSub, fontSize: 13, fontWeight: "600" }}>{ex.name}</Text>
+                                <Text style={{ color: S.muted, fontSize: 12, marginRight: 8 }}>
+                                  {ex.defaultSets}×{ex.defaultReps}
+                                </Text>
+                                {info && (
+                                  <TouchableOpacity
+                                    onPress={() => Linking.openURL(getVideoSearchUrl(info.videoQuery))}
+                                    style={{
+                                      width: 30, height: 30, borderRadius: 8,
+                                      backgroundColor: prog.accent + "20",
+                                      alignItems: "center", justifyContent: "center",
+                                    }}
+                                    hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                                  >
+                                    <Play size={13} color={prog.accent} weight="fill" />
+                                  </TouchableOpacity>
+                                )}
+                              </View>
+                            );
+                          })}
                         </View>
                       )}
                     </View>

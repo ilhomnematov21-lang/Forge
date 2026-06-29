@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import {
   View, Text, TouchableOpacity, ScrollView, TextInput,
   SafeAreaView, Alert, ActivityIndicator, Modal,
-  KeyboardAvoidingView, Platform,
+  KeyboardAvoidingView, Platform, Linking,
 } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import * as Haptics from "expo-haptics";
@@ -10,14 +10,14 @@ import { supabase } from "../../lib/supabase";
 import { track } from "../../lib/track";
 import { useSettings } from "../../lib/settings-context";
 import {
-  getExerciseByName, getExercisesByGroup,
+  getExerciseByName, getExercisesByGroup, getVideoSearchUrl,
   MUSCLE_GROUP_CONFIG, MUSCLE_GROUP_EN, type ExerciseInfo,
 } from "../../lib/exercise-data";
 import { epley, calcStreak } from "../../lib/achievements";
 import { Confetti } from "../../components/Confetti";
 import {
   Trophy, Barbell, Lightning, Heartbeat,
-  Heart, ArrowsOut, ArrowsOutSimple, Flame, PersonSimpleRun, SunHorizon, Leaf, X,
+  Heart, ArrowsOut, ArrowsOutSimple, Flame, PersonSimpleRun, SunHorizon, Leaf, X, Play,
 } from "phosphor-react-native";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -658,6 +658,23 @@ export default function ActiveWorkoutScreen() {
                     {ex.muscleGroup ? ` · ${ru ? ex.muscleGroup : (MUSCLE_GROUP_EN[ex.muscleGroup] ?? ex.muscleGroup)}` : ""}
                   </Text>
                 </View>
+                {/* Video button */}
+                {(() => {
+                  const info = getExerciseByName(ex.name);
+                  if (!info) return null;
+                  return (
+                    <TouchableOpacity
+                      onPress={() => Linking.openURL(getVideoSearchUrl(info.videoQuery))}
+                      style={{
+                        width: 36, height: 36, borderRadius: 8,
+                        backgroundColor: S.card2, borderWidth: 1, borderColor: S.border,
+                        alignItems: "center", justifyContent: "center", marginRight: 6,
+                      }}
+                    >
+                      <Play size={16} color={S.accent} weight="fill" />
+                    </TouchableOpacity>
+                  );
+                })()}
                 {/* Swap button (Fitbod-style) */}
                 <TouchableOpacity
                   onPress={() => openSwapPicker(exIdx)}

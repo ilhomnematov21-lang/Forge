@@ -36,13 +36,13 @@ export default function SettingsScreen() {
   const ru = lang === "ru";
 
   const THEMES: { value: Theme; label: string; desc: string; icon: string }[] = [
-    { value: "dark",  label: t("settings.dark"),  desc: t("settings.darkDesc"),  icon: "🌲" },
-    { value: "light", label: t("settings.light"), desc: t("settings.lightDesc"), icon: "🌅" },
+    { value: "dark",  label: t("settings.dark"),  desc: t("settings.darkDesc"),  icon: "🌙" },
+    { value: "light", label: t("settings.light"), desc: t("settings.lightDesc"), icon: "☀️" },
   ];
 
   const LANGS: { value: Lang; label: string; flag: string }[] = [
-    { value: "ru", label: t("settings.ru"), flag: "🇷🇺" },
-    { value: "en", label: t("settings.en"), flag: "🇬🇧" },
+    { value: "ru", label: t("settings.ru"), flag: "RU" },
+    { value: "en", label: t("settings.en"), flag: "EN" },
   ];
 
   return (
@@ -127,7 +127,15 @@ export default function SettingsScreen() {
                 marginBottom: i < LANGS.length - 1 ? 4 : 0,
               }}
             >
-              <Text style={{ fontSize: 28, marginRight: 14 }}>{item.flag}</Text>
+              <View style={{
+                width: 40, height: 28, borderRadius: 6, marginRight: 14,
+                backgroundColor: lang === item.value ? S.accent + "33" : S.card2,
+                alignItems: "center", justifyContent: "center",
+              }}>
+                <Text style={{ fontSize: 12, fontWeight: "800", color: lang === item.value ? S.accent : S.muted, letterSpacing: 0.5 }}>
+                  {item.flag}
+                </Text>
+              </View>
               <Text style={{ color: lang === item.value ? S.cyan : S.text, fontWeight: "700", fontSize: 16, flex: 1 }}>
                 {item.label}
               </Text>
