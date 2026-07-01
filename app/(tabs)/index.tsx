@@ -1,5 +1,6 @@
 import { useCallback } from "react";
-import { View, Text, ScrollView, TouchableOpacity, Alert, Image } from "react-native";
+import { View, Text, ScrollView, TouchableOpacity, Image } from "react-native";
+import { Alert } from "../../components/ForgeAlert";
 import Svg, { Circle } from "react-native-svg";
 import { router, useFocusEffect } from "expo-router";
 import { Barbell, ArrowRight, Fire, Drop, Scales, Lightning, Footprints, Heartbeat, Moon } from "phosphor-react-native";

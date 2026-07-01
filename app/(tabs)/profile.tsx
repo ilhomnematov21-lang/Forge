@@ -1,5 +1,6 @@
 import { useState, useCallback } from "react";
-import { View, Text, ScrollView, TouchableOpacity, Alert, Image, Modal, TextInput, KeyboardAvoidingView, Platform } from "react-native";
+import { View, Text, ScrollView, TouchableOpacity, Image, Modal, TextInput, KeyboardAvoidingView, Platform } from "react-native";
+import { Alert } from "../../components/ForgeAlert";
 import type { BodyMeasurement } from "../../types/database";
 import { router, useFocusEffect } from "expo-router";
 import {

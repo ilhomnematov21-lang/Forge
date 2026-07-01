@@ -1,9 +1,11 @@
 import { useState, useCallback } from "react";
-import { View, Text, ScrollView, TouchableOpacity, Alert } from "react-native";
+import { View, Text, ScrollView, TouchableOpacity } from "react-native";
+import { Alert } from "../../components/ForgeAlert";
 import { router, Stack, useFocusEffect } from "expo-router";
 import { Files, Trash, ArrowLeft, Play } from "phosphor-react-native";
 import { supabase } from "../../lib/supabase";
 import { useSettings } from "../../lib/settings-context";
+import { getExerciseByName } from "../../lib/exercise-data";
 import { SkeletonBox } from "../../components/SkeletonBox";
 
 interface Template {
@@ -126,7 +128,9 @@ export default function TemplatesScreen() {
                 {tmpl.exercises.slice(0, 4).map((ex, i) => (
                   <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                     <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: S.accent }} />
-                    <Text style={{ color: S.textSub, fontSize: 13 }}>{ex.name}</Text>
+                    <Text style={{ color: S.textSub, fontSize: 13 }}>
+                      {ru ? ex.name : (getExerciseByName(ex.name)?.nameEn ?? ex.name)}
+                    </Text>
                   </View>
                 ))}
                 {tmpl.exercises.length > 4 && (

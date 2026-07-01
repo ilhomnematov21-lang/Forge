@@ -1,10 +1,11 @@
 import { useState, useCallback } from "react";
 import {
   View, Text, ScrollView, TouchableOpacity,
-  TextInput, ActivityIndicator, Alert,
+  TextInput, ActivityIndicator,
 } from "react-native";
+import { Alert } from "../../components/ForgeAlert";
 import { Stack, useFocusEffect } from "expo-router";
-import { Sunrise, Sun, Moon, Apple, CalendarCheck, Sparkle, ForkKnife } from "phosphor-react-native";
+import { SunHorizon, Sun, Moon, Cookie, CalendarCheck, Sparkle, ForkKnife, type Icon } from "phosphor-react-native";
 import { useSettings } from "../../lib/settings-context";
 import { supabase } from "../../lib/supabase";
 
@@ -24,13 +25,13 @@ interface Plan {
   plan: DayPlan[];
 }
 
-type PhosphorIcon = React.ComponentType<{ size?: number; color?: string; weight?: string }>;
+type PhosphorIcon = Icon;
 
 const MEAL_ICONS: Record<string, PhosphorIcon> = {
-  breakfast: Sunrise,
+  breakfast: SunHorizon,
   lunch:     Sun,
   dinner:    Moon,
-  snack:     Apple,
+  snack:     Cookie,
 };
 
 const GOAL_OPTIONS = [

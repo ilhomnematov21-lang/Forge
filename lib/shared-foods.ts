@@ -1,4 +1,5 @@
 import { supabase } from "./supabase";
+import type { SharedFood } from "../types/database";
 
 export type ProductData = {
   name: string;
@@ -12,20 +13,18 @@ export type ProductData = {
 export async function upsertSharedFood(product: ProductData) {
   try {
     // Ищем по имени (без учёта регистра)
-    const { data: existing } = await supabase
-      .from("shared_foods")
+    const { data: existing } = await (supabase.from("shared_foods") as any)
       .select("id, use_count")
       .ilike("name", product.name.trim())
-      .maybeSingle();
+      .maybeSingle() as { data: { id: string; use_count: number } | null };
 
     if (existing) {
-      await supabase
-        .from("shared_foods")
+      await (supabase.from("shared_foods") as any)
         .update({ use_count: existing.use_count + 1 })
         .eq("id", existing.id);
     } else {
       const { data: { user } } = await supabase.auth.getUser();
-      await supabase.from("shared_foods").insert({
+      await (supabase.from("shared_foods") as any).insert({
         name:          product.name.trim(),
         calories_100g: product.calories_100g,
         protein_100g:  product.protein_100g,
@@ -42,12 +41,11 @@ export async function upsertSharedFood(product: ProductData) {
 
 // Ищет продукты в общей базе
 export async function searchSharedFoods(query: string): Promise<ProductData[]> {
-  const { data } = await supabase
-    .from("shared_foods")
+  const { data } = await (supabase.from("shared_foods") as any)
     .select("name, calories_100g, protein_100g, fat_100g, carbs_100g")
     .ilike("name", `%${query.trim()}%`)
     .order("use_count", { ascending: false })
-    .limit(25);
+    .limit(25) as { data: SharedFood[] | null };
 
   return (data ?? []).map((r) => ({
     name:          r.name,
@@ -60,11 +58,10 @@ export async function searchSharedFoods(query: string): Promise<ProductData[]> {
 
 // Возвращает самые популярные продукты (для главного экрана поиска)
 export async function getPopularSharedFoods(limit = 15): Promise<ProductData[]> {
-  const { data } = await supabase
-    .from("shared_foods")
+  const { data } = await (supabase.from("shared_foods") as any)
     .select("name, calories_100g, protein_100g, fat_100g, carbs_100g")
     .order("use_count", { ascending: false })
-    .limit(limit);
+    .limit(limit) as { data: SharedFood[] | null };
 
   return (data ?? []).map((r) => ({
     name:          r.name,

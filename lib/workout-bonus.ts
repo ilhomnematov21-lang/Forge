@@ -29,29 +29,29 @@ export async function computeWorkoutBonus(userId: string): Promise<WorkoutBonus 
   const todayEnd   = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
 
   // 1. Завершённые тренировки сегодня (finished_at != null — только по факту)
-  const { data: workouts } = await supabase
-    .from("workouts")
+  const { data: workouts } = await (supabase.from("workouts") as any)
     .select("id, duration_seconds")
     .eq("user_id", userId)
     .gte("started_at", todayStart.toISOString())
     .lte("started_at", todayEnd.toISOString())
-    .not("finished_at", "is", null);
+    .not("finished_at", "is", null) as
+    { data: { id: string; duration_seconds: number | null }[] | null };
 
   if (!workouts?.length) return null;
 
   const workoutIds   = workouts.map(w => w.id);
-  const totalSeconds = workouts.reduce((s, w) => s + ((w as any).duration_seconds ?? 0), 0);
+  const totalSeconds = workouts.reduce((s, w) => s + (w.duration_seconds ?? 0), 0);
   const totalMinutes = Math.max(1, Math.round(totalSeconds / 60));
 
   // 2. Упражнения + группы мышц
-  const { data: weRows } = await supabase
-    .from("workout_exercises")
+  const { data: weRows } = await (supabase.from("workout_exercises") as any)
     .select("id, exercises(muscle_group)")
-    .in("workout_id", workoutIds);
+    .in("workout_id", workoutIds) as
+    { data: { id: string; exercises: { muscle_group: string } | null }[] | null };
 
   const weIds  = (weRows ?? []).map(r => r.id);
   const groups = (weRows ?? [])
-    .map(r => (r.exercises as any)?.muscle_group as string | undefined)
+    .map(r => r.exercises?.muscle_group)
     .filter(Boolean) as string[];
   const muscles = [...new Set(groups)];
 

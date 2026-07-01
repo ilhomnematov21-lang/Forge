@@ -98,12 +98,43 @@ export interface WaterLog {
   created_at: string;
 }
 
+export interface TemplateExercise {
+  name:        string;
+  muscleGroup: string;
+  defaultSets: number;
+}
+
 export interface PlannedWorkout {
   id: string;
   user_id: string;
   source: string;
   title: string | null;
-  exercises: unknown;
+  exercises: TemplateExercise[];
+  created_at: string;
+}
+
+export interface WorkoutTemplate {
+  id:         string;
+  user_id:    string;
+  title:      string;
+  exercises:  TemplateExercise[];
+  created_at: string;
+}
+
+export interface PersonalRecord {
+  id:            string;
+  user_id:       string;
+  exercise_name: string;
+  weight_kg:     number;
+  reps:          number;
+  one_rm:        number;
+  created_at:    string;
+}
+
+export interface UserAchievement {
+  id:         string;
+  user_id:    string;
+  key:        string;
   created_at: string;
 }
 
@@ -158,70 +189,107 @@ export interface SharedFood {
   created_at: string;
 }
 
+type TableDef<Row, Insert, Update> = {
+  Row:           Row;
+  Insert:        Insert;
+  Update:        Update;
+  Relationships: {
+    foreignKeyName: string;
+    columns: string[];
+    isOneToOne?: boolean;
+    referencedRelation: string;
+    referencedColumns: string[];
+  }[];
+};
+
 // Тип для Supabase createClient<Database>
+// Формат соответствует выводу `supabase gen types typescript` (TS 6 + supabase-js 2.x требуют
+// наличия Relationships, Views, Functions, Enums, CompositeTypes — иначе Insert/Update → never).
 export type Database = {
   public: {
     Tables: {
-      profiles: {
-        Row: Profile;
-        Insert: Omit<Profile, "created_at"> & { created_at?: string };
-        Update: Partial<Omit<Profile, "id" | "created_at">>;
-      };
-      exercises: {
-        Row: Exercise;
-        Insert: Omit<Exercise, "id" | "created_at"> & { id?: string; created_at?: string };
-        Update: Partial<Omit<Exercise, "id" | "created_at">>;
-      };
-      workouts: {
-        Row: Workout;
-        Insert: Omit<Workout, "id" | "created_at"> & { id?: string; created_at?: string };
-        Update: Partial<Omit<Workout, "id" | "user_id" | "created_at">>;
-      };
-      workout_exercises: {
-        Row: WorkoutExercise;
-        Insert: Omit<WorkoutExercise, "id"> & { id?: string };
-        Update: Partial<Omit<WorkoutExercise, "id">>;
-      };
-      workout_sets: {
-        Row: WorkoutSet;
-        Insert: Omit<WorkoutSet, "id" | "created_at"> & { id?: string; created_at?: string };
-        Update: Partial<Omit<WorkoutSet, "id" | "created_at">>;
-      };
-      food_logs: {
-        Row: FoodLog;
-        Insert: Omit<FoodLog, "id" | "created_at"> & { id?: string; created_at?: string };
-        Update: Partial<Omit<FoodLog, "id" | "user_id" | "created_at">>;
-      };
-      body_logs: {
-        Row: BodyLog;
-        Insert: Omit<BodyLog, "id" | "created_at"> & { id?: string; created_at?: string };
-        Update: Partial<Omit<BodyLog, "id" | "user_id" | "created_at">>;
-      };
-      shared_foods: {
-        Row: SharedFood;
-        Insert: Omit<SharedFood, "id" | "created_at"> & { id?: string; created_at?: string };
-        Update: Partial<Omit<SharedFood, "id" | "created_at">>;
-      };
-      water_logs: {
-        Row: WaterLog;
-        Insert: Omit<WaterLog, "id" | "created_at"> & { id?: string; created_at?: string };
-        Update: Partial<Omit<WaterLog, "id" | "user_id" | "created_at">>;
-      };
-      planned_workouts: {
-        Row: PlannedWorkout;
-        Insert: Omit<PlannedWorkout, "id" | "created_at"> & { id?: string; created_at?: string };
-        Update: Partial<Omit<PlannedWorkout, "id" | "user_id" | "created_at">>;
-      };
-      program_days: {
-        Row: ProgramDay;
-        Insert: Omit<ProgramDay, "id" | "created_at"> & { id?: string; created_at?: string };
-        Update: Partial<Omit<ProgramDay, "id" | "created_at">>;
-      };
-      user_program_progress: {
-        Row: UserProgramProgress;
-        Insert: Omit<UserProgramProgress, "id" | "created_at"> & { id?: string; created_at?: string };
-        Update: Partial<Omit<UserProgramProgress, "id" | "created_at">>;
-      };
+      profiles: TableDef<
+        Profile,
+        Omit<Profile, "created_at"> & { created_at?: string },
+        Partial<Omit<Profile, "id" | "created_at">>
+      >;
+      exercises: TableDef<
+        Exercise,
+        Omit<Exercise, "id" | "created_at"> & { id?: string; created_at?: string },
+        Partial<Omit<Exercise, "id" | "created_at">>
+      >;
+      workouts: TableDef<
+        Workout,
+        Omit<Workout, "id" | "created_at"> & { id?: string; created_at?: string },
+        Partial<Omit<Workout, "id" | "user_id" | "created_at">>
+      >;
+      workout_exercises: TableDef<
+        WorkoutExercise,
+        Omit<WorkoutExercise, "id"> & { id?: string },
+        Partial<Omit<WorkoutExercise, "id">>
+      >;
+      workout_sets: TableDef<
+        WorkoutSet,
+        Omit<WorkoutSet, "id" | "created_at"> & { id?: string; created_at?: string },
+        Partial<Omit<WorkoutSet, "id" | "created_at">>
+      >;
+      food_logs: TableDef<
+        FoodLog,
+        Omit<FoodLog, "id" | "created_at"> & { id?: string; created_at?: string },
+        Partial<Omit<FoodLog, "id" | "user_id" | "created_at">>
+      >;
+      body_logs: TableDef<
+        BodyLog,
+        Omit<BodyLog, "id" | "created_at"> & { id?: string; created_at?: string },
+        Partial<Omit<BodyLog, "id" | "user_id" | "created_at">>
+      >;
+      shared_foods: TableDef<
+        SharedFood,
+        Omit<SharedFood, "id" | "created_at"> & { id?: string; created_at?: string },
+        Partial<Omit<SharedFood, "id" | "created_at">>
+      >;
+      water_logs: TableDef<
+        WaterLog,
+        Omit<WaterLog, "id" | "created_at"> & { id?: string; created_at?: string },
+        Partial<Omit<WaterLog, "id" | "user_id" | "created_at">>
+      >;
+      planned_workouts: TableDef<
+        PlannedWorkout,
+        Omit<PlannedWorkout, "id" | "created_at"> & { id?: string; created_at?: string },
+        Partial<Omit<PlannedWorkout, "id" | "user_id" | "created_at">>
+      >;
+      program_days: TableDef<
+        ProgramDay,
+        Omit<ProgramDay, "id" | "created_at"> & { id?: string; created_at?: string },
+        Partial<Omit<ProgramDay, "id" | "created_at">>
+      >;
+      user_program_progress: TableDef<
+        UserProgramProgress,
+        Omit<UserProgramProgress, "id" | "created_at"> & { id?: string; created_at?: string },
+        Partial<Omit<UserProgramProgress, "id" | "created_at">>
+      >;
+      workout_templates: TableDef<
+        WorkoutTemplate,
+        Omit<WorkoutTemplate, "id" | "created_at"> & { id?: string; created_at?: string },
+        Partial<Omit<WorkoutTemplate, "id" | "user_id" | "created_at">>
+      >;
+      personal_records: TableDef<
+        PersonalRecord,
+        Omit<PersonalRecord, "id" | "created_at"> & { id?: string; created_at?: string },
+        Partial<Omit<PersonalRecord, "id" | "user_id" | "created_at">>
+      >;
+      user_achievements: TableDef<
+        UserAchievement,
+        Omit<UserAchievement, "id" | "created_at"> & { id?: string; created_at?: string },
+        Partial<Omit<UserAchievement, "id" | "user_id" | "created_at">>
+      >;
+      body_measurements: TableDef<
+        BodyMeasurement,
+        Omit<BodyMeasurement, "id" | "created_at"> & { id?: string; created_at?: string },
+        Partial<Omit<BodyMeasurement, "id" | "user_id" | "created_at">>
+      >;
     };
+    Views:     Record<string, never>;
+    Functions: Record<string, never>;
   };
 };

@@ -1,8 +1,9 @@
 import { useState, useCallback, useMemo } from "react";
 import {
   View, Text, ScrollView, TouchableOpacity, Modal,
-  TextInput, ActivityIndicator, Alert, KeyboardAvoidingView, Platform,
+  TextInput, ActivityIndicator, KeyboardAvoidingView, Platform,
 } from "react-native";
+import { Alert } from "../../components/ForgeAlert";
 import Svg, { Polyline, Circle as SvgCircle, Text as SvgText } from "react-native-svg";
 import { useFocusEffect, router } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
@@ -454,7 +455,7 @@ export default function ProgressScreen() {
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 14 }}>
                   <Ruler size={16} color={S.accent} weight="light" />
                   <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 14, color: S.text }}>
-                    {ru ? "Обмеры тела" : "Body measurements"}
+                    {ru ? "Замеры тела" : "Body measurements"}
                   </Text>
                 </View>
                 <View style={{ alignItems: "center", paddingVertical: 16, gap: 10 }}>
@@ -492,7 +493,7 @@ export default function ProgressScreen() {
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                       <Ruler size={16} color={S.accent} weight="light" />
                       <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 14, color: S.text }}>
-                        {ru ? "Обмеры тела" : "Body measurements"}
+                        {ru ? "Замеры тела" : "Body measurements"}
                       </Text>
                     </View>
                     <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 11, color: S.muted }}>

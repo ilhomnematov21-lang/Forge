@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef } from "react";
 import {
   View, Text, TextInput, TouchableOpacity, ScrollView,
-  ActivityIndicator, Alert, KeyboardAvoidingView, Platform,
+  ActivityIndicator, KeyboardAvoidingView, Platform,
 } from "react-native";
+import { Alert } from "../../components/ForgeAlert";
 import { router, useLocalSearchParams, Stack } from "expo-router";
 import { MagnifyingGlass, X, Barcode, PencilSimple, CaretRight } from "phosphor-react-native";
 import { supabase } from "../../lib/supabase";

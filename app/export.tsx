@@ -1,17 +1,18 @@
 import { useState } from "react";
 import {
-  View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Alert,
+  View, Text, ScrollView, TouchableOpacity, ActivityIndicator,
 } from "react-native";
+import { Alert } from "../components/ForgeAlert";
 import { Stack } from "expo-router";
 let Print:   typeof import("expo-print")   | null = null;
 let Sharing: typeof import("expo-sharing") | null = null;
 try { Print   = require("expo-print");   } catch {}
 try { Sharing = require("expo-sharing");  } catch {}
-import { ForkKnife, Barbell, FileText } from "phosphor-react-native";
+import { ForkKnife, Barbell, FileText, type Icon } from "phosphor-react-native";
 import { useSettings } from "../lib/settings-context";
 import { supabase } from "../lib/supabase";
 
-type PhosphorIcon = React.ComponentType<{ size?: number; color?: string; weight?: string }>;
+type PhosphorIcon = Icon;
 
 const RANGES = [
   { key: "7d",  ru: "7 дней",    en: "7 days",   days: 7  },

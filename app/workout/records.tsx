@@ -4,6 +4,7 @@ import { router, Stack, useFocusEffect } from "expo-router";
 import { Trophy, ArrowLeft } from "phosphor-react-native";
 import { supabase } from "../../lib/supabase";
 import { useSettings } from "../../lib/settings-context";
+import { getExerciseByName } from "../../lib/exercise-data";
 import { SkeletonBox } from "../../components/SkeletonBox";
 
 interface PRRow {
@@ -114,7 +115,9 @@ export default function RecordsScreen() {
               </View>
 
               <View style={{ flex: 1 }}>
-                <Text style={{ color: S.text, fontWeight: "700", fontSize: 15 }}>{rec.exercise_name}</Text>
+                <Text style={{ color: S.text, fontWeight: "700", fontSize: 15 }}>
+                  {ru ? rec.exercise_name : (getExerciseByName(rec.exercise_name)?.nameEn ?? rec.exercise_name)}
+                </Text>
                 <Text style={{ color: S.muted, fontSize: 12, marginTop: 2 }}>
                   {new Date(rec.achieved_at).toLocaleDateString(ru ? "ru-RU" : "en-US", { day: "numeric", month: "short", year: "numeric" })}
                 </Text>

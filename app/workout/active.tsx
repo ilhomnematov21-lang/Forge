@@ -1,14 +1,18 @@
 import { useState, useEffect } from "react";
 import {
   View, Text, TouchableOpacity, ScrollView, TextInput,
-  SafeAreaView, Alert, ActivityIndicator, Modal,
+  SafeAreaView, ActivityIndicator, Modal,
   KeyboardAvoidingView, Platform, Linking,
 } from "react-native";
+import { Alert } from "../../components/ForgeAlert";
 import { router, useLocalSearchParams } from "expo-router";
 import * as Haptics from "expo-haptics";
+import { useMutation, useQueryClient, onlineManager } from "@tanstack/react-query";
+import { v4 as uuidv4 } from "uuid";
 import { supabase } from "../../lib/supabase";
 import { track } from "../../lib/track";
 import { useSettings } from "../../lib/settings-context";
+import { useExerciseMap, type FinishWorkoutVars } from "../../hooks/use-workouts";
 import {
   getExerciseByName, getExercisesByGroup, getVideoSearchUrl,
   MUSCLE_GROUP_CONFIG, MUSCLE_GROUP_EN, type ExerciseInfo,
@@ -59,25 +63,28 @@ async function fetchPrevSets(exerciseName: string): Promise<PrevSet[]> {
     if (!user) return [];
 
     const { data: exRow } = await supabase
-      .from("exercises").select("id").eq("name", exerciseName).maybeSingle();
+      .from("exercises").select("id").eq("name", exerciseName).maybeSingle() as
+      { data: { id: string } | null; error: unknown };
     if (!exRow) return [];
 
     const { data: wks } = await supabase
       .from("workouts").select("id").eq("user_id", user.id)
-      .order("started_at", { ascending: false }).limit(10);
+      .order("started_at", { ascending: false }).limit(10) as
+      { data: { id: string }[] | null; error: unknown };
     if (!wks?.length) return [];
 
     const { data: weRows } = await supabase
       .from("workout_exercises").select("id")
       .eq("exercise_id", exRow.id)
       .in("workout_id", wks.map((w) => w.id))
-      .limit(1);
+      .limit(1) as { data: { id: string }[] | null; error: unknown };
     if (!weRows?.length) return [];
 
     const { data: sets } = await supabase
       .from("workout_sets").select("weight_kg, reps, set_number")
       .eq("workout_exercise_id", weRows[0].id)
-      .order("set_number");
+      .order("set_number") as
+      { data: { weight_kg: number | null; reps: number | null }[] | null; error: unknown };
 
     return (sets ?? []).map((s) => ({ weight: s.weight_kg, reps: s.reps }));
   } catch {
@@ -108,6 +115,9 @@ function GroupIcon({ group, color, size = 28 }: { group: string; color: string; 
 export default function ActiveWorkoutScreen() {
   const { colors: S, lang } = useSettings();
   const ru = lang === "ru";
+  const queryClient    = useQueryClient();
+  const { data: exerciseMap = {} } = useExerciseMap();
+
   const { addExercise: addParam, planId, programProgressId, programDay, templateId } = useLocalSearchParams<{
     addExercise?: string;
     planId?: string;
@@ -133,6 +143,27 @@ export default function ActiveWorkoutScreen() {
   const [restDuration,   setRestDuration]   = useState(90);
   const [prModal,        setPrModal]        = useState<{ count: number; exercises: string[] } | null>(null);
   const [startTime]                         = useState(Date.now());
+
+  // ─── Мутация сохранения тренировки (офлайн-безопасная) ────────────────────
+  // Все ID генерируются на клиенте → 3 батч-запроса вместо 2N+1 последовательных
+  const saveWorkoutMutation = useMutation({
+    mutationKey: ["finish_workout"],
+    mutationFn: async (vars: FinishWorkoutVars) => {
+      const { error: w } = await (supabase.from("workouts") as any).insert(vars.workout);
+      if (w) throw w;
+      if (vars.workout_exercises.length) {
+        const { error: we } = await (supabase.from("workout_exercises") as any).insert(vars.workout_exercises);
+        if (we) throw we;
+      }
+      if (vars.workout_sets.length) {
+        const { error: ws } = await (supabase.from("workout_sets") as any).insert(vars.workout_sets);
+        if (ws) throw ws;
+      }
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["workouts"] });
+    },
+  });
 
   // Elapsed timer
   useEffect(() => {
@@ -162,12 +193,11 @@ export default function ActiveWorkoutScreen() {
       setPlanLoading(true);
       try {
         const { data: { user: u } } = await supabase.auth.getUser();
-        const { data: plan } = await supabase
-          .from("planned_workouts")
+        const { data: plan } = await (supabase.from("planned_workouts") as any)
           .select("exercises, title")
           .eq("id", planId)
           .eq("user_id", u?.id ?? "")
-          .single();
+          .single() as { data: { exercises: any[]; title: string } | null };
 
         if (!plan?.exercises?.length) return;
 
@@ -196,12 +226,11 @@ export default function ActiveWorkoutScreen() {
       setPlanLoading(true);
       try {
         const { data: { user: u } } = await supabase.auth.getUser();
-        const { data: tmpl } = await supabase
-          .from("workout_templates")
+        const { data: tmpl } = await (supabase.from("workout_templates") as any)
           .select("exercises, title")
           .eq("id", templateId)
           .eq("user_id", u?.id ?? "")
-          .single();
+          .single() as { data: { exercises: any[]; title: string } | null };
         if (!tmpl?.exercises?.length) return;
         const prevSetsArr = await Promise.all(
           tmpl.exercises.map((ex: any) => fetchPrevSets(ex.name))
@@ -346,7 +375,7 @@ export default function ActiveWorkoutScreen() {
       if (!prog) return;
       const current: number[] = (prog as any).days_completed ?? [];
       if (current.includes(dayNum)) return;
-      await supabase.from("user_program_progress").update({
+      await (supabase.from("user_program_progress") as any).update({
         days_completed:   [...current, dayNum],
         last_activity_at: new Date().toISOString(),
       }).eq("id", programProgressId).eq("user_id", u.id);
@@ -356,7 +385,7 @@ export default function ActiveWorkoutScreen() {
   // ─── Unlock achievement (fire-and-forget) ─────────────────────────────────
   async function unlockAchievement(userId: string, key: string) {
     try {
-      await supabase.from("user_achievements").insert({ user_id: userId, key });
+      await (supabase.from("user_achievements") as any).insert({ user_id: userId, key });
     } catch {}
   }
 
@@ -383,7 +412,7 @@ export default function ActiveWorkoutScreen() {
 
         const curOneRM = (cur as any)?.one_rm ?? 0;
         if (newOneRM > curOneRM) {
-          await supabase.from("personal_records").insert({
+          await (supabase.from("personal_records") as any).insert({
             user_id: userId, exercise_name: ex.name,
             weight_kg: w, reps: r, one_rm: newOneRM,
           });
@@ -401,7 +430,7 @@ export default function ActiveWorkoutScreen() {
       muscleGroup: ex.muscleGroup,
       defaultSets: ex.sets.length,
     }));
-    await supabase.from("workout_templates").insert({
+    await (supabase.from("workout_templates") as any).insert({
       user_id: userId, title, exercises: templateExercises,
     });
     await unlockAchievement(userId, "template_creator");
@@ -409,90 +438,126 @@ export default function ActiveWorkoutScreen() {
 
   // ─── Finish ────────────────────────────────────────────────────────────────
   async function finishWorkout() {
-    if (exercises.length === 0) { Alert.alert(ru ? "Упс" : "Oops", ru ? "Добавь хотя бы одно упражнение" : "Add at least one exercise"); return; }
-    setSaving(true);
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Не авторизован");
-
-      const locale = ru ? "ru-RU" : "en-US";
-      const title = `${ru ? "Тренировка" : "Workout"} ${new Date().toLocaleDateString(locale, { day: "numeric", month: "long" })}`;
-      const { data: workout, error: wErr } = await supabase
-        .from("workouts")
-        .insert({ user_id: user.id, title, started_at: new Date(startTime).toISOString(), finished_at: new Date().toISOString(), duration_seconds: elapsed, notes: workoutNote.trim() || null })
-        .select().single();
-      if (wErr) throw wErr;
-
-      for (let i = 0; i < exercises.length; i++) {
-        const ex = exercises[i];
-        const { data: dbEx } = await supabase.from("exercises").select("id").eq("name", ex.name).single();
-        if (!dbEx?.id) continue;
-        const { data: we, error: weErr } = await supabase
-          .from("workout_exercises")
-          .insert({ workout_id: workout.id, exercise_id: dbEx.id, order_index: i })
-          .select().single();
-        if (weErr) continue;
-        const setsToInsert = ex.sets
-          .filter((s) => s.done || s.reps)
-          .map((s, j) => ({
-            workout_exercise_id: we.id,
-            set_number: j + 1,
-            weight_kg: s.weight ? parseFloat(s.weight) : null,
-            reps: s.reps ? parseInt(s.reps) : null,
-            completed: s.done,
-            tag: s.tag,
-          }));
-        if (setsToInsert.length > 0) await supabase.from("workout_sets").insert(setsToInsert);
-      }
-
-      // Check PRs
-      const { count: newPRs, exercises: prExercises } = await checkAndSavePRs(user.id);
-
-      // Unlock achievements
-      // first_workout: всегда пробуем — unique constraint не даст задвоиться
-      await unlockAchievement(user.id, "first_workout");
-
-      const { count: totalWorkouts } = await supabase
-        .from("workouts").select("id", { count: "exact", head: true })
-        .eq("user_id", user.id).not("finished_at", "is", null);
-      if ((totalWorkouts ?? 0) >= 10) await unlockAchievement(user.id, "ten_workouts");
-      if ((totalWorkouts ?? 0) >= 50) await unlockAchievement(user.id, "fifty_workouts");
-      if (newPRs > 0) await unlockAchievement(user.id, "first_pr");
-      if (new Date(startTime).getHours() < 8) await unlockAchievement(user.id, "early_bird");
-
-      // Check streak
-      const { data: recentWorkouts } = await supabase
-        .from("workouts").select("started_at")
-        .eq("user_id", user.id).not("finished_at", "is", null)
-        .order("started_at", { ascending: false }).limit(90);
-      const streak = calcStreak((recentWorkouts ?? []).map((w: any) => w.started_at));
-      if (streak >= 7) await unlockAchievement(user.id, "week_streak");
-
-      markDayComplete();
-      track("workout_done", { duration_seconds: elapsed, exercises_count: exercises.length });
-
-      setTmplTitle(title);
-      setSaving(false);
-
-      if (newPRs > 0) {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        setPrModal({ count: newPRs, exercises: prExercises });
-      } else {
-        Alert.alert(
-          ru ? "Готово! 💪" : "Done! 💪",
-          ru ? `Тренировка сохранена. Время: ${fmtTime(elapsed)}` : `Workout saved. Time: ${fmtTime(elapsed)}`,
-          [
-            { text: ru ? "Сохранить шаблон 📋" : "Save template 📋", onPress: () => setTmplModalVisible(true) },
-            { text: "OK", onPress: () => router.replace("/(tabs)/workout") },
-          ],
-        );
-      }
+    if (exercises.length === 0) {
+      Alert.alert(ru ? "Упс" : "Oops", ru ? "Добавь хотя бы одно упражнение" : "Add at least one exercise");
       return;
-    } catch (e: any) {
-      Alert.alert(ru ? "Ошибка" : "Error", e.message);
-    } finally {
-      setSaving(false);
     }
+
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) { Alert.alert(ru ? "Ошибка" : "Error", "Не авторизован"); return; }
+
+    const locale     = ru ? "ru-RU" : "en-US";
+    const title      = `${ru ? "Тренировка" : "Workout"} ${new Date().toLocaleDateString(locale, { day: "numeric", month: "long" })}`;
+    const finishedAt = new Date().toISOString();
+    const workoutId  = uuidv4();
+
+    // Строим все три payload'а с клиентскими UUID — FKзависимости разрешены заранее
+    const workout_exercises: FinishWorkoutVars["workout_exercises"] = [];
+    const workout_sets:      FinishWorkoutVars["workout_sets"]      = [];
+
+    for (let i = 0; i < exercises.length; i++) {
+      const ex         = exercises[i];
+      const exerciseId = exerciseMap[ex.name];
+      if (!exerciseId) continue; // упражнение не найдено в кэше — пропускаем
+
+      const weId = uuidv4();
+      workout_exercises.push({ id: weId, workout_id: workoutId, exercise_id: exerciseId, order_index: i });
+
+      ex.sets
+        .filter(s => s.done || s.reps)
+        .forEach((s, j) => {
+          workout_sets.push({
+            id:                  uuidv4(),
+            workout_exercise_id: weId,
+            set_number:          j + 1,
+            weight_kg:           s.weight ? parseFloat(s.weight) : null,
+            reps:                s.reps   ? parseInt(s.reps)     : null,
+            completed:           s.done,
+            tag:                 s.tag,
+          });
+        });
+    }
+
+    const vars: FinishWorkoutVars = {
+      workout: {
+        id:               workoutId,
+        user_id:          user.id,
+        title,
+        started_at:       new Date(startTime).toISOString(),
+        finished_at:      finishedAt,
+        duration_seconds: elapsed,
+        notes:            workoutNote.trim() || null,
+      },
+      workout_exercises,
+      workout_sets,
+    };
+
+    setSaving(true);
+
+    // Офлайн: мутация встаёт в очередь, пользователь не ждёт
+    if (!onlineManager.isOnline()) {
+      saveWorkoutMutation.mutate(vars);
+      setSaving(false);
+      track("workout_done", { duration_seconds: elapsed, exercises_count: exercises.length });
+      Alert.alert(
+        ru ? "Сохранено ✓" : "Saved ✓",
+        ru ? "Нет сети. Тренировка синхронизируется при подключении." : "No network. Workout will sync when connected.",
+        [{ text: "OK", onPress: () => router.replace("/(tabs)/workout") }],
+      );
+      return;
+    }
+
+    // Онлайн: сохраняем и запускаем пост-обработку (PR, достижения)
+    saveWorkoutMutation.mutate(vars, {
+      onSuccess: async () => {
+        setSaving(false);
+        try {
+          const { count: newPRs, exercises: prExercises } = await checkAndSavePRs(user.id);
+
+          await unlockAchievement(user.id, "first_workout");
+          const { count: totalWorkouts } = await supabase
+            .from("workouts").select("id", { count: "exact", head: true })
+            .eq("user_id", user.id).not("finished_at", "is", null);
+          if ((totalWorkouts ?? 0) >= 10) await unlockAchievement(user.id, "ten_workouts");
+          if ((totalWorkouts ?? 0) >= 50) await unlockAchievement(user.id, "fifty_workouts");
+          if (newPRs > 0) await unlockAchievement(user.id, "first_pr");
+          if (new Date(startTime).getHours() < 8) await unlockAchievement(user.id, "early_bird");
+
+          const { data: recentWorkouts } = await supabase
+            .from("workouts").select("started_at")
+            .eq("user_id", user.id).not("finished_at", "is", null)
+            .order("started_at", { ascending: false }).limit(90);
+          const streak = calcStreak((recentWorkouts ?? []).map((w: any) => w.started_at));
+          if (streak >= 7) await unlockAchievement(user.id, "week_streak");
+
+          await markDayComplete();
+          track("workout_done", { duration_seconds: elapsed, exercises_count: exercises.length });
+
+          setTmplTitle(title);
+
+          if (newPRs > 0) {
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+            setPrModal({ count: newPRs, exercises: prExercises });
+          } else {
+            Alert.alert(
+              ru ? "Готово! 💪" : "Done! 💪",
+              ru ? `Тренировка сохранена. Время: ${fmtTime(elapsed)}` : `Workout saved. Time: ${fmtTime(elapsed)}`,
+              [
+                { text: ru ? "Сохранить шаблон 📋" : "Save template 📋", onPress: () => setTmplModalVisible(true) },
+                { text: "OK", onPress: () => router.replace("/(tabs)/workout") },
+              ],
+            );
+          }
+        } catch {
+          // Пост-обработка не критична — тренировка уже сохранена
+          router.replace("/(tabs)/workout");
+        }
+      },
+      onError: (err: any) => {
+        setSaving(false);
+        Alert.alert(ru ? "Ошибка" : "Error", err?.message ?? String(err));
+      },
+    });
   }
 
   // ─── Tag colour helpers ────────────────────────────────────────────────────
@@ -652,7 +717,9 @@ export default function ActiveWorkoutScreen() {
                 padding: 16, borderBottomWidth: 1, borderColor: S.border,
               }}>
                 <View style={{ flex: 1 }}>
-                  <Text style={{ color: S.text, fontSize: 16, fontWeight: "700" }}>{ex.name}</Text>
+                  <Text style={{ color: S.text, fontSize: 16, fontWeight: "700" }}>
+                    {ru ? ex.name : (getExerciseByName(ex.name)?.nameEn ?? ex.name)}
+                  </Text>
                   <Text style={{ color: S.muted, fontSize: 12, marginTop: 2 }}>
                     {ex.sets.filter((s) => s.done).length}/{ex.sets.length} {ru ? "подходов" : "sets"}
                     {ex.muscleGroup ? ` · ${ru ? ex.muscleGroup : (MUSCLE_GROUP_EN[ex.muscleGroup] ?? ex.muscleGroup)}` : ""}
@@ -1079,7 +1146,7 @@ export default function ActiveWorkoutScreen() {
                       >
                         <View style={{ flex: 1 }}>
                           <Text style={{ color: isCurrentExercise ? S.accent : S.text, fontWeight: "600", fontSize: 14 }}>
-                            {ex.name}
+                            {ru ? ex.name : ex.nameEn}
                             {isCurrentExercise ? "  ✓" : ""}
                           </Text>
                           <Text style={{ color: S.muted, fontSize: 12, marginTop: 2 }}>

@@ -8,14 +8,34 @@ import { Barbell, Sparkle, ForkKnife } from "phosphor-react-native";
 import { supabase } from "../../lib/supabase";
 import { useSettings } from "../../lib/settings-context";
 
-const FEATURE_TEXTS = [
-  "Персональный расчёт КБЖУ и макросов",
-  "Программы тренировок с прогрессией",
-  "AI-шеф — рецепты из твоих продуктов",
-];
+const T = {
+  login:     { ru: "Войти",                     en: "Sign In" },
+  subtitle:  { ru: "Твой персональный тренер\nи нутрициолог", en: "Your personal trainer\nand nutritionist" },
+  features:  {
+    ru: [
+      "Персональный расчёт КБЖУ и макросов",
+      "Программы тренировок с прогрессией",
+      "AI-шеф — рецепты из твоих продуктов",
+    ],
+    en: [
+      "Personal calorie & macro calculation",
+      "Progressive training programs",
+      "AI chef — recipes from your ingredients",
+    ],
+  },
+  nameTitle:   { ru: "Как тебя зовут?",           en: "What's your name?" },
+  nameSub:     { ru: "Чтобы обращаться лично",    en: "So we can address you personally" },
+  placeholder: { ru: "Введи своё имя...",          en: "Enter your name..." },
+  btnName:     { ru: (n: string) => `Поехали, ${n}! →`, en: (n: string) => `Let's go, ${n}! →` },
+  btnStart:    { ru: "Начать →",                  en: "Get started →" },
+  disclaimer:  {
+    ru: "Займёт ~2 минуты. Данные используются\nтолько для персонализации плана.",
+    en: "Takes ~2 minutes. Data is used\nonly for plan personalization.",
+  },
+};
 
 export default function WelcomeScreen() {
-  const { colors: S } = useSettings();
+  const { colors: S, lang, setLang } = useSettings();
   const [name, setName] = useState("");
 
   useEffect(() => {
@@ -26,10 +46,17 @@ export default function WelcomeScreen() {
   }, []);
 
   const trimmed = name.trim();
+  const ru = lang === "ru";
 
   function proceed() {
     router.push({ pathname: "/onboarding/goal", params: { name: trimmed } });
   }
+
+  const icons = [
+    <Sparkle   size={22} color={S.accent} weight="fill"  />,
+    <Barbell   size={22} color={S.accent} weight="light" />,
+    <ForkKnife size={22} color={S.accent} weight="light" />,
+  ];
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: S.bg }}>
@@ -42,14 +69,39 @@ export default function WelcomeScreen() {
         >
           <View style={{ flex: 1, paddingHorizontal: 24, paddingTop: 24, paddingBottom: 40, minHeight: 640 }}>
 
-            {/* Войти — для тех, кто уже регистрировался */}
-            <View style={{ flexDirection: "row", justifyContent: "flex-end", marginBottom: 24 }}>
+            {/* Top row: lang switcher + login */}
+            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
+              {/* Language toggle */}
+              <View style={{
+                flexDirection: "row", borderRadius: 10,
+                borderWidth: 1, borderColor: S.border,
+                overflow: "hidden",
+              }}>
+                {(["ru", "en"] as const).map((l) => (
+                  <TouchableOpacity
+                    key={l}
+                    onPress={() => setLang(l)}
+                    style={{
+                      paddingHorizontal: 14, paddingVertical: 6,
+                      backgroundColor: lang === l ? S.accent + "22" : "transparent",
+                    }}
+                  >
+                    <Text style={{
+                      color: lang === l ? S.accent : S.muted,
+                      fontWeight: "700", fontSize: 13, textTransform: "uppercase",
+                    }}>
+                      {l}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
               <TouchableOpacity onPress={() => router.push("/(auth)/login")} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                <Text style={{ color: S.accent, fontWeight: "600", fontSize: 14 }}>Войти</Text>
+                <Text style={{ color: S.accent, fontWeight: "600", fontSize: 14 }}>{T.login[lang]}</Text>
               </TouchableOpacity>
             </View>
 
-            {/* Лого */}
+            {/* Logo */}
             <View style={{ alignItems: "center", marginBottom: 40 }}>
               <View style={{
                 width: 92, height: 92, borderRadius: 28,
@@ -63,49 +115,40 @@ export default function WelcomeScreen() {
                 Forge
               </Text>
               <Text style={{ color: S.textSub, fontSize: 15, marginTop: 8, textAlign: "center", lineHeight: 21 }}>
-                Твой персональный тренер{"\n"}и нутрициолог
+                {T.subtitle[lang]}
               </Text>
             </View>
 
-            {/* Фичи */}
-            {(() => {
-              const icons = [
-                <Sparkle  size={22} color={S.accent} weight="fill"  />,
-                <Barbell  size={22} color={S.accent} weight="light" />,
-                <ForkKnife size={22} color={S.accent} weight="light" />,
-              ];
-              return (
-                <View style={{ gap: 10, marginBottom: 40 }}>
-                  {FEATURE_TEXTS.map((text, i) => (
-                    <View
-                      key={i}
-                      style={{
-                        flexDirection: "row", alignItems: "center", gap: 14,
-                        backgroundColor: S.card, borderRadius: 16, padding: 14,
-                        borderWidth: 1, borderColor: S.border,
-                      }}
-                    >
-                      <View style={{
-                        width: 42, height: 42, borderRadius: 12,
-                        backgroundColor: S.accent + "18",
-                        alignItems: "center", justifyContent: "center",
-                      }}>
-                        {icons[i]}
-                      </View>
-                      <Text style={{ color: S.textSub, fontSize: 14, flex: 1, lineHeight: 19 }}>{text}</Text>
-                    </View>
-                  ))}
+            {/* Features */}
+            <View style={{ gap: 10, marginBottom: 40 }}>
+              {T.features[lang].map((text, i) => (
+                <View
+                  key={i}
+                  style={{
+                    flexDirection: "row", alignItems: "center", gap: 14,
+                    backgroundColor: S.card, borderRadius: 16, padding: 14,
+                    borderWidth: 1, borderColor: S.border,
+                  }}
+                >
+                  <View style={{
+                    width: 42, height: 42, borderRadius: 12,
+                    backgroundColor: S.accent + "18",
+                    alignItems: "center", justifyContent: "center",
+                  }}>
+                    {icons[i]}
+                  </View>
+                  <Text style={{ color: S.textSub, fontSize: 14, flex: 1, lineHeight: 19 }}>{text}</Text>
                 </View>
-              );
-            })()}
+              ))}
+            </View>
 
-            {/* Ввод имени */}
+            {/* Name input */}
             <View style={{ marginBottom: 24 }}>
               <Text style={{ color: S.text, fontSize: 20, fontWeight: "800", letterSpacing: -0.3, marginBottom: 4 }}>
-                Как тебя зовут?
+                {T.nameTitle[lang]}
               </Text>
               <Text style={{ color: S.textSub, fontSize: 13, marginBottom: 14 }}>
-                Чтобы обращаться лично
+                {T.nameSub[lang]}
               </Text>
               <TextInput
                 style={{
@@ -117,7 +160,7 @@ export default function WelcomeScreen() {
                   fontSize: 17, fontWeight: "600",
                   color: S.text,
                 }}
-                placeholder="Введи своё имя..."
+                placeholder={T.placeholder[lang]}
                 placeholderTextColor={S.muted}
                 value={name}
                 onChangeText={setName}
@@ -127,7 +170,7 @@ export default function WelcomeScreen() {
               />
             </View>
 
-            {/* Кнопка */}
+            {/* Button */}
             <TouchableOpacity
               onPress={proceed}
               activeOpacity={0.85}
@@ -138,12 +181,12 @@ export default function WelcomeScreen() {
               }}
             >
               <Text style={{ color: "#0D3A35", fontWeight: "800", fontSize: 17 }}>
-                {trimmed ? `Поехали, ${trimmed}! →` : "Начать →"}
+                {trimmed ? T.btnName[lang](trimmed) : T.btnStart[lang]}
               </Text>
             </TouchableOpacity>
 
             <Text style={{ color: S.muted, fontSize: 12, textAlign: "center", lineHeight: 17 }}>
-              Займёт ~2 минуты. Данные используются{"\n"}только для персонализации плана.
+              {T.disclaimer[lang]}
             </Text>
 
           </View>

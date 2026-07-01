@@ -1,8 +1,9 @@
 import { useState, useRef, useCallback } from "react";
 import {
   View, Text, TextInput, TouchableOpacity, FlatList,
-  KeyboardAvoidingView, Platform, ActivityIndicator, Alert,
+  KeyboardAvoidingView, Platform, ActivityIndicator,
 } from "react-native";
+import { Alert } from "../components/ForgeAlert";
 import { Stack } from "expo-router";
 import { Robot, ChatCircle } from "phosphor-react-native";
 import { useSettings } from "../lib/settings-context";

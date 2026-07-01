@@ -58,7 +58,7 @@ export default function ExerciseDetailScreen() {
   return (
     <>
       <Stack.Screen options={{
-        title: ex.name,
+        title: lang === "ru" ? ex.name : ex.nameEn,
         headerStyle: { backgroundColor: C.bg },
         headerTintColor: C.text,
         headerTitleStyle: { fontWeight: "800" },
@@ -80,7 +80,7 @@ export default function ExerciseDetailScreen() {
           }}>
             <MuscleGroupIcon group={ex.muscleGroup} color={accent} size={40} />
           </View>
-          <Text style={{ color: accent, fontSize: 24, fontWeight: "800" }}>{ex.name}</Text>
+          <Text style={{ color: accent, fontSize: 24, fontWeight: "800" }}>{lang === "ru" ? ex.name : ex.nameEn}</Text>
           <Text style={{ color: C.muted, fontSize: 13, marginTop: 4 }}>{groupLabel}</Text>
 
           <View style={{ flexDirection: "row", gap: 12, marginTop: 16 }}>
@@ -113,7 +113,7 @@ export default function ExerciseDetailScreen() {
                 {lang === "ru" ? "Описание" : "Description"}
               </Text>
             </View>
-            <Text style={{ color: C.textSub, lineHeight: 22, fontSize: 14 }}>{ex.description}</Text>
+            <Text style={{ color: C.textSub, lineHeight: 22, fontSize: 14 }}>{lang === "ru" ? ex.description : ex.descriptionEn}</Text>
           </View>
 
           {/* Техника */}
@@ -124,7 +124,7 @@ export default function ExerciseDetailScreen() {
                 {lang === "ru" ? "Техника выполнения" : "Technique"}
               </Text>
             </View>
-            {ex.tips.map((tip, i) => (
+            {(lang === "ru" ? ex.tips : ex.tipsEn).map((tip, i) => (
               <View key={i} style={{ flexDirection: "row", gap: 12, marginBottom: 12 }}>
                 <View style={{
                   width: 26, height: 26, borderRadius: 13,

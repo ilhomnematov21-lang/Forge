@@ -9,14 +9,15 @@ import { StepDots } from "./_shared";
 
 type Gender = "male" | "female" | "other";
 
-const GENDERS: { value: Gender; label: string }[] = [
-  { value: "male",   label: "Муж" },
-  { value: "female", label: "Жен" },
+const GENDERS: { value: Gender; ru: string; en: string }[] = [
+  { value: "male",   ru: "Муж",  en: "Male"   },
+  { value: "female", ru: "Жен",  en: "Female" },
 ];
 
 export default function BodyScreen() {
-  const { colors: S } = useSettings();
+  const { colors: S, lang } = useSettings();
   const params = useLocalSearchParams<{ goal: string; name?: string }>();
+  const ru = lang === "ru";
 
   const [gender,    setGender]    = useState<Gender | null>(null);
   const [ageStr,    setAgeStr]    = useState("");
@@ -50,6 +51,30 @@ export default function BodyScreen() {
     });
   }
 
+  const fields = [
+    {
+      labelRu: "ВОЗРАСТ", labelEn: "AGE",
+      value: ageStr, setter: setAgeStr,
+      placeholder: "25", unitRu: "лет", unitEn: "yrs",
+      keyboard: "number-pad" as const,
+      isAge: true,
+    },
+    {
+      labelRu: "РОСТ", labelEn: "HEIGHT",
+      value: heightStr, setter: setHeightStr,
+      placeholder: "175", unitRu: "см", unitEn: "cm",
+      keyboard: "number-pad" as const,
+      isAge: false,
+    },
+    {
+      labelRu: "ВЕС", labelEn: "WEIGHT",
+      value: weightStr, setter: setWeightStr,
+      placeholder: "70", unitRu: "кг", unitEn: "kg",
+      keyboard: "decimal-pad" as const,
+      isAge: false,
+    },
+  ];
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: S.bg }}>
       <StatusBar barStyle="light-content" />
@@ -80,16 +105,16 @@ export default function BodyScreen() {
 
             <View style={{ marginBottom: 32 }}>
               <Text style={{ color: S.text, fontSize: 28, fontWeight: "800", letterSpacing: -0.5, lineHeight: 34 }}>
-                Твои параметры
+                {ru ? "Твои параметры" : "Your stats"}
               </Text>
               <Text style={{ color: S.textSub, fontSize: 15, marginTop: 8 }}>
-                Нужны для точного расчёта КБЖУ
+                {ru ? "Нужны для точного расчёта КБЖУ" : "Needed to calculate your daily macros"}
               </Text>
             </View>
 
             {/* Gender */}
             <Text style={{ color: S.textSub, fontSize: 13, fontWeight: "600", marginBottom: 10, letterSpacing: 0.5 }}>
-              ПОЛ
+              {ru ? "ПОЛ" : "SEX"}
             </Text>
             <View style={{ flexDirection: "row", gap: 10, marginBottom: 28 }}>
               {GENDERS.map((g) => {
@@ -108,7 +133,7 @@ export default function BodyScreen() {
                     }}
                   >
                     <Text style={{ color: active ? S.accent : S.text, fontWeight: "700", fontSize: 15 }}>
-                      {g.label}
+                      {ru ? g.ru : g.en}
                     </Text>
                   </TouchableOpacity>
                 );
@@ -116,17 +141,12 @@ export default function BodyScreen() {
             </View>
 
             {/* Numeric fields */}
-            {([
-              { label: "ВОЗРАСТ",  value: ageStr,    setter: setAgeStr,    placeholder: "25", unit: "лет",  keyboard: "number-pad" as const },
-              { label: "РОСТ",     value: heightStr,  setter: setHeightStr, placeholder: "175", unit: "см",  keyboard: "number-pad" as const },
-              { label: "ВЕС",      value: weightStr,  setter: setWeightStr, placeholder: "70",  unit: "кг",  keyboard: "decimal-pad" as const },
-            ]).map((f) => {
-              const isAge = f.label === "ВОЗРАСТ";
-              const borderColor = isAge && ageTooYoung ? S.red : S.border;
+            {fields.map((f) => {
+              const borderColor = f.isAge && ageTooYoung ? S.red : S.border;
               return (
-                <View key={f.label} style={{ marginBottom: 20 }}>
+                <View key={f.labelRu} style={{ marginBottom: 20 }}>
                   <Text style={{ color: S.textSub, fontSize: 13, fontWeight: "600", marginBottom: 8, letterSpacing: 0.5 }}>
-                    {f.label}
+                    {ru ? f.labelRu : f.labelEn}
                   </Text>
                   <View style={{
                     flexDirection: "row", alignItems: "center",
@@ -142,11 +162,13 @@ export default function BodyScreen() {
                       onChangeText={f.setter}
                       maxLength={5}
                     />
-                    <Text style={{ color: S.textSub, fontSize: 15, fontWeight: "500" }}>{f.unit}</Text>
+                    <Text style={{ color: S.textSub, fontSize: 15, fontWeight: "500" }}>
+                      {ru ? f.unitRu : f.unitEn}
+                    </Text>
                   </View>
-                  {isAge && ageTooYoung && (
+                  {f.isAge && ageTooYoung && (
                     <Text style={{ color: S.red, fontSize: 12, marginTop: 6 }}>
-                      Приложение доступно только с 16 лет
+                      {ru ? "Приложение доступно только с 16 лет" : "App is available for ages 16+"}
                     </Text>
                   )}
                 </View>
@@ -166,7 +188,7 @@ export default function BodyScreen() {
               }}
             >
               <Text style={{ color: valid ? "#0D3A35" : S.muted, fontWeight: "700", fontSize: 16 }}>
-                Далее
+                {ru ? "Далее" : "Next"}
               </Text>
             </TouchableOpacity>
           </View>

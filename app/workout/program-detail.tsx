@@ -5,7 +5,205 @@ import { Play } from "phosphor-react-native";
 import { useSettings } from "../../lib/settings-context";
 import { PROGRAMS } from "../../lib/programs-data";
 import { supabase } from "../../lib/supabase";
-import { getExerciseByName, getVideoSearchUrl } from "../../lib/exercise-data";
+import { getExerciseByName, getVideoSearchUrl, MUSCLE_GROUP_EN } from "../../lib/exercise-data";
+
+// ── Translation dictionaries for program day titles and focus ─────────────────
+
+const DAY_SUFFIX_EN: Record<string, string> = {
+  // plank program
+  "Планка": "Plank",
+  // pushup program — dynamic "Отжимания (N)" handled by regex below
+  "Отжимания": "Push-ups",
+  // abs program
+  "Пресс — база": "Core Basics",
+  "Боковой пресс": "Obliques",
+  "Динамика": "Dynamics",
+  "Нижний пресс": "Lower Core",
+  "Выносливость": "Endurance",
+  "Прогресс": "Progress",
+  "Итог недели 1": "Week 1 Summary",
+  "Пресс — интенсив": "Core Intensive",
+  "Боковой + динамика": "Obliques + Dynamics",
+  "Нижний + V": "Lower + V-ups",
+  "Пик сложности": "Peak Difficulty",
+  "Финальная зарядка": "Final Workout",
+  "Финал 14 дней 🔥": "14-Day Finale 🔥",
+  // morning workout
+  "Пробуждение": "Wake-up",
+  "Энергия": "Energy",
+  "Верх тела": "Upper Body",
+  "Низ тела": "Lower Body",
+  "Кор": "Core",
+  "Полная зарядка": "Full Workout",
+  "Финал недели 🌅": "Week Finale 🌅",
+  // legs program
+  "Ноги": "Legs",
+  "Ноги 🦵": "Legs 🦵",
+  // fullbody-30
+  "Ноги и Грудь": "Legs & Chest",
+  "Спина и Плечи": "Back & Shoulders",
+  "Руки и Пресс": "Arms & Core",
+  "Ноги и Спина": "Legs & Back",
+  "Грудь и Плечи": "Chest & Shoulders",
+  // fullbody-beginner
+  "Всё тело": "Full Body",
+  "Финальная": "Final",
+  "Финальная тренировка": "Final Workout",
+  "Ноги и ягодицы": "Legs & Glutes",
+  "Ноги и руки": "Legs & Arms",
+  "Пресс и спина": "Core & Back",
+  // glutes-28
+  "Активация ягодиц": "Glute Activation",
+  "Приседания и выпады": "Squats & Lunges",
+  "Восстановление": "Recovery",
+  "Ягодицы интенсив": "Glutes Intensive",
+  "Отдых": "Rest",
+  "Мостик и активация": "Bridge & Activation",
+  "Выпады и приседания": "Lunges & Squats",
+  "Полный комплекс": "Full Circuit",
+  "Пиковая активация": "Peak Activation",
+  "Прыжковые серии": "Jump Series",
+  "Силовой блок": "Strength Block",
+  "Комплексная тренировка": "Compound Workout",
+  "Пик недели": "Week Peak",
+  "Взрывной блок": "Power Block",
+  "Финальный силовой": "Final Strength",
+  "Финальный комплекс": "Final Circuit",
+  "Финал 28 дней": "28-Day Finale",
+  // waist-hips
+  "Косые мышцы": "Obliques",
+  "Бёдра и ягодицы": "Hips & Glutes",
+  "Кор и талия": "Core & Waist",
+  "Косые (интенсив)": "Obliques (Intensive)",
+  "Бёдра (прогресс)": "Hips (Progress)",
+  "Кор (сила)": "Core (Strength)",
+  "Комплекс": "Circuit",
+  "Максимум косых": "Max Obliques",
+  "Финал бёдер": "Hips Finale",
+  "Силовой кор": "Strength Core",
+  "Взрывной нижний": "Explosive Lower",
+  "Финал 21 дня": "21-Day Finale",
+  // slim-flexible
+  "Пробуждение тела": "Body Awakening",
+  "Лёгкое кардио": "Light Cardio",
+  "Йога-поток": "Yoga Flow",
+  "Тонус тела": "Body Tone",
+  "Растяжка + кор": "Stretch + Core",
+  "Йога-сила": "Yoga Strength",
+  "Кардио интенсив": "Cardio Intensive",
+  "Глубокий поток": "Deep Flow",
+  "Тонус (прогресс)": "Tone (Progress)",
+  "Кор и гибкость": "Core & Flexibility",
+  "Финальный поток": "Final Flow",
+  "Кардио-финал": "Cardio Finale",
+  "Глубокий поток 2": "Deep Flow 2",
+  "Силовой финал": "Strength Finale",
+  "Кор-финал": "Core Finale",
+  // anticellulite
+  "Плие и кик-бэки": "Pliés & Kickbacks",
+  "Ягодицы + ноги": "Glutes + Legs",
+  "Интенсив": "Intensive",
+  "Кардио-блок": "Cardio Block",
+  "Пик плие": "Plié Peak",
+  "Финальный взрыв": "Final Blast",
+  "Взрыв + сила": "Blast + Strength",
+  "Кардио-взрыв": "Cardio Blast",
+  "Финал 14 дней": "14-Day Finale",
+  // womens-body-30
+  "Верх (прогресс)": "Upper Body (Progress)",
+  "Низ (прогресс)": "Lower Body (Progress)",
+  "Кардио (интенсив)": "Cardio (Intensive)",
+  "Полное тело": "Full Body",
+  "Верх (сила)": "Upper Body (Strength)",
+  "Низ (мощь)": "Lower Body (Power)",
+  "Кор (пик)": "Core (Peak)",
+  "Кардио": "Cardio",
+  "Полное тело (сила)": "Full Body (Strength)",
+  "Верх (финал)": "Upper Body (Final)",
+  "Низ (финал)": "Lower Body (Final)",
+  "Кор (финал)": "Core (Final)",
+  "Финальное кардио": "Final Cardio",
+  "Финал 30 дней": "30-Day Finale",
+};
+
+const FOCUS_SEGMENT_EN: Record<string, string> = {
+  ...MUSCLE_GROUP_EN,
+  // extra body parts
+  "Квадрицепс": "Quads",
+  "Бёдра": "Hips",
+  "Косые": "Obliques",
+  "Талия": "Waist",
+  "Низ": "Lower",
+  "Всё тело": "Full Body",
+  // modifiers
+  "Активация": "Activation",
+  "Сила": "Strength",
+  "Прогресс": "Progress",
+  "Интенсив": "Intensive",
+  "Максимум": "Maximum",
+  "Финал": "Finale",
+  "Рекорд": "Record",
+  "Дренаж": "Drainage",
+  "Взрыв": "Blast",
+  "Пик": "Peak",
+  "Жиросжигание": "Fat Burn",
+  "Комплекс": "Circuit",
+  "Подтяжка": "Tone",
+  "Завершение": "Completion",
+  "Перед финалом": "Pre-Final",
+  "Восстановление": "Recovery",
+  "Отдых": "Rest",
+  "Растяжка": "Stretching",
+  "Гибкость": "Flexibility",
+  "Баланс": "Balance",
+  "Кор": "Core",
+  "Пресс": "Core",
+  "Динамика": "Dynamics",
+  "Выносливость": "Endurance",
+  "Мощь": "Power",
+  "База": "Basics",
+  "Базовая": "Basics",
+  // compound segments
+  "Лёгкое начало": "Light Start",
+  "Лёгкая растяжка": "Light Stretch",
+  "Глубокое восстановление": "Deep Recovery",
+  "Сумо": "Sumo",
+  "Плиометрика": "Plyometrics",
+  "Нижний пресс": "Lower Core",
+  "Боковой пресс": "Obliques",
+};
+
+function translateDayTitle(title: string, lang: "ru" | "en"): string {
+  if (lang === "ru") return title;
+  // Replace "День N" → "Day N"
+  const withDay = title.replace(/^День\s+(\d+)/, "Day $1");
+  // Try to translate the suffix after " — "
+  const dashIdx = withDay.indexOf(" — ");
+  if (dashIdx === -1) return withDay;
+  const prefix = withDay.slice(0, dashIdx + 3); // "Day N — "
+  const suffix = title.slice(title.indexOf(" — ") + 3); // original Russian suffix
+  // Handle "Отжимания (N)" pattern
+  const pushupMatch = suffix.match(/^Отжимания\s*\((\d+)\)$/);
+  if (pushupMatch) return `${prefix}Push-ups (${pushupMatch[1]})`;
+  return prefix + (DAY_SUFFIX_EN[suffix] ?? suffix);
+}
+
+function translateFocus(focus: string, lang: "ru" | "en"): string {
+  if (lang === "ru") return focus;
+  // Handle "Грудь · Руки · N повт." pattern from pushup program
+  const repsMatch = focus.match(/^(.+?)\s*·\s*(\d+)\s*повт\.$/);
+  if (repsMatch) {
+    const parts = repsMatch[1].split("·").map(s => {
+      const k = s.trim();
+      return FOCUS_SEGMENT_EN[k] ?? k;
+    });
+    return parts.join(" · ") + " · " + repsMatch[2] + " reps";
+  }
+  return focus.split("·").map(s => {
+    const k = s.trim();
+    return FOCUS_SEGMENT_EN[k] ?? k;
+  }).join(" · ");
+}
 import type { ProgramDay, UserProgramProgress } from "../../types/database";
 
 export default function ProgramDetailScreen() {
@@ -83,8 +281,7 @@ export default function ProgramDetailScreen() {
       // Lazy enrollment: create progress row on first day start
       let progressId = progress?.id;
       if (!progressId) {
-        const { data: newP, error } = await supabase
-          .from("user_program_progress")
+        const { data: newP, error } = await (supabase.from("user_program_progress") as any)
           .insert({
             user_id:          user.id,
             program_id:       programId!,
@@ -94,20 +291,19 @@ export default function ProgramDetailScreen() {
             last_activity_at: new Date().toISOString(),
           })
           .select()
-          .single();
+          .single() as { data: UserProgramProgress | null; error: unknown };
         if (error || !newP) { setStarting(false); return; }
-        progressId = (newP as UserProgramProgress).id;
-        setProgress(newP as UserProgramProgress);
+        progressId = newP.id;
+        setProgress(newP);
       } else {
-        await supabase.from("user_program_progress")
+        await (supabase.from("user_program_progress") as any)
           .update({ last_activity_at: new Date().toISOString() })
           .eq("id", progressId)
           .eq("user_id", user.id);
       }
 
       // Create planned workout from day's exercises
-      const { data: plan, error: planErr } = await supabase
-        .from("planned_workouts")
+      const { data: plan, error: planErr } = await (supabase.from("planned_workouts") as any)
         .insert({
           user_id:   user.id,
           source:    "program",
@@ -115,7 +311,7 @@ export default function ProgramDetailScreen() {
           exercises: day.exercises as unknown,
         })
         .select()
-        .single();
+        .single() as { data: { id: string } | null; error: unknown };
       if (planErr || !plan) { setStarting(false); return; }
 
       router.push({
@@ -240,10 +436,10 @@ export default function ProgramDetailScreen() {
                             color: isDone ? S.text : isNext ? S.text : S.textSub,
                             fontWeight: "700", fontSize: 15,
                           }}>
-                            {day.title}
+                            {translateDayTitle(day.title, lang)}
                           </Text>
                           {day.focus && (
-                            <Text style={{ color: S.muted, fontSize: 12, marginTop: 1 }}>{day.focus}</Text>
+                            <Text style={{ color: S.muted, fontSize: 12, marginTop: 1 }}>{translateFocus(day.focus, lang)}</Text>
                           )}
                           <Text style={{ color: S.muted, fontSize: 11, marginTop: 2 }}>
                             {day.exercises.length} {lang === "ru" ? "упражнений" : "exercises"}
@@ -274,7 +470,9 @@ export default function ProgramDetailScreen() {
                             return (
                               <View key={i} style={{ flexDirection: "row", alignItems: "center", paddingVertical: 5 }}>
                                 <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: prog.accent + "99", marginRight: 10, marginLeft: 2 }} />
-                                <Text style={{ flex: 1, color: S.textSub, fontSize: 13, fontWeight: "600" }}>{ex.name}</Text>
+                                <Text style={{ flex: 1, color: S.textSub, fontSize: 13, fontWeight: "600" }}>
+                                  {lang === "ru" ? ex.name : (info?.nameEn ?? ex.name)}
+                                </Text>
                                 <Text style={{ color: S.muted, fontSize: 12, marginRight: 8 }}>
                                   {ex.defaultSets}×{ex.defaultReps}
                                 </Text>

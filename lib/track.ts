@@ -14,7 +14,7 @@ export async function track(event: ForgeEvent, meta?: Record<string, unknown>) {
   try {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
-    await supabase.from("analytics_events").insert({ user_id: user.id, event, meta });
+    await (supabase.from("analytics_events") as any).insert({ user_id: user.id, event, meta });
   } catch {
     // аналитика не должна ломать продукт
   }

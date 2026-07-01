@@ -93,9 +93,9 @@ export default function ExercisesScreen() {
               >
                 <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
                   <View style={{ flex: 1, marginRight: 12 }}>
-                    <Text style={{ color: C.text, fontWeight: "600", fontSize: 15 }}>{ex.name}</Text>
+                    <Text style={{ color: C.text, fontWeight: "600", fontSize: 15 }}>{lang === "ru" ? ex.name : ex.nameEn}</Text>
                     <Text style={{ color: C.muted, fontSize: 13, marginTop: 3 }} numberOfLines={2}>
-                      {ex.description}
+                      {lang === "ru" ? ex.description : ex.descriptionEn}
                     </Text>
                   </View>
                   <Text style={{ color: C.muted, fontSize: 20 }}>›</Text>

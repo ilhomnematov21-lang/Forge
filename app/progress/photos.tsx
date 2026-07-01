@@ -1,8 +1,9 @@
 import { useState, useCallback } from "react";
 import {
-  View, Text, TouchableOpacity, Image, Alert,
+  View, Text, TouchableOpacity, Image,
   ActivityIndicator, FlatList, Modal, Dimensions,
 } from "react-native";
+import { Alert } from "../../components/ForgeAlert";
 import { Stack, useFocusEffect } from "expo-router";
 import { Camera, ImageSquare } from "phosphor-react-native";
 import * as ImagePicker from "expo-image-picker";

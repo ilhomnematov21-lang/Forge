@@ -1,9 +1,11 @@
 import { useState, useCallback } from "react";
-import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Alert } from "react-native";
+import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator } from "react-native";
+import { Alert } from "../../components/ForgeAlert";
 import { router, Stack, useFocusEffect } from "expo-router";
 import { Trash, Barbell } from "phosphor-react-native";
 import { supabase } from "../../lib/supabase";
 import { useSettings } from "../../lib/settings-context";
+import { getExerciseByName } from "../../lib/exercise-data";
 
 interface WorkoutRow {
   id: string;
@@ -243,7 +245,9 @@ export default function WorkoutHistoryScreen() {
                             <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8, gap: 6 }}>
                               {exRows.map((ex, i) => (
                                 <View key={i} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-                                  <Text style={{ color: S.textSub, fontSize: 14 }}>{ex.exercise_name}</Text>
+                                  <Text style={{ color: S.textSub, fontSize: 14 }}>
+                                    {lang === "ru" ? ex.exercise_name : (getExerciseByName(ex.exercise_name)?.nameEn ?? ex.exercise_name)}
+                                  </Text>
                                   <Text style={{ color: S.muted, fontSize: 13 }}>
                                     {ex.sets_count > 0 ? `${ex.sets_count} ${lang === "ru" ? "подх." : "sets"}` : ""}
                                   </Text>

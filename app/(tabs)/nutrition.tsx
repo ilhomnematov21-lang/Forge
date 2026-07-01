@@ -1,8 +1,9 @@
 import { useState, useCallback, useRef, useEffect } from "react";
 import {
   View, Text, TouchableOpacity, ScrollView, Modal,
-  ActivityIndicator, Alert, TextInput, Animated, PanResponder,
+  ActivityIndicator, TextInput, Animated, PanResponder,
 } from "react-native";
+import { Alert } from "../../components/ForgeAlert";
 import { useFocusEffect, router } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { Plus, CalendarBlank, CaretLeft, CaretRight, Drop, Coffee, ForkKnife, Moon, Cookie, Trash } from "phosphor-react-native";
@@ -182,17 +183,26 @@ export default function NutritionScreen() {
   function prevDay() { setSelectedDate(d => { const n = new Date(d); n.setDate(n.getDate() - 1); return n; }); }
   function nextDay() { if (!isToday) setSelectedDate(d => { const n = new Date(d); n.setDate(n.getDate() + 1); return n; }); }
 
-  async function addWater(ml: number) {
-    addWaterMutation.mutate(ml);
+  function addWater(ml: number) {
+    addWaterMutation.mutate(
+      { amount_ml: ml, logged_at: new Date().toISOString() },
+      {
+        onError: (err: any) =>
+          Alert.alert(ru ? "Ошибка" : "Error", err?.message ?? String(err)),
+      },
+    );
     Animated.sequence([
       Animated.spring(dropScale, { toValue: 1.55, useNativeDriver: true, speed: 40, bounciness: 14 }),
       Animated.spring(dropScale, { toValue: 1,    useNativeDriver: true, speed: 18, bounciness: 6  }),
     ]).start();
   }
-  async function undoLastWater() {
+  function undoLastWater() {
     if (waterLogs.length === 0) return;
     const last = waterLogs[waterLogs.length - 1];
-    deleteWaterMutation.mutate(last.id);
+    deleteWaterMutation.mutate(last.id, {
+      onError: (err: any) =>
+        Alert.alert(ru ? "Ошибка" : "Error", err?.message ?? String(err)),
+    });
   }
   function handleCustomAdd() {
     const ml = parseInt(customMl);

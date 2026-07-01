@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react";
 import {
   View, Text, TouchableOpacity, SafeAreaView,
-  StatusBar, Alert, ActivityIndicator,
+  StatusBar, ActivityIndicator,
 } from "react-native";
+import { Alert } from "../../components/ForgeAlert";
 import { router, useLocalSearchParams } from "expo-router";
 import { useSettings } from "../../lib/settings-context";
 import { supabase } from "../../lib/supabase";
@@ -18,7 +19,7 @@ const ACTIVITY_MULTIPLIERS: Record<ActivityLevel, number> = {
   extra_active:      1.9,
 };
 
-const ACTIVITY_LABELS: Record<ActivityLevel, string> = {
+const ACTIVITY_LABELS_RU: Record<ActivityLevel, string> = {
   sedentary:         "Мало движения",
   lightly_active:    "1–3 раза в неделю",
   moderately_active: "3–5 раз в неделю",
@@ -26,10 +27,24 @@ const ACTIVITY_LABELS: Record<ActivityLevel, string> = {
   extra_active:      "Физ. работа + тренировки",
 };
 
-const GOAL_LABELS: Record<Goal, string> = {
+const ACTIVITY_LABELS_EN: Record<ActivityLevel, string> = {
+  sedentary:         "Sedentary",
+  lightly_active:    "1–3 times/week",
+  moderately_active: "3–5 times/week",
+  very_active:       "6–7 times/week",
+  extra_active:      "Physical job + workouts",
+};
+
+const GOAL_LABELS_RU: Record<Goal, string> = {
   lose_weight:  "Снизить вес",
   maintain:     "Поддержать форму",
   gain_muscle:  "Набрать мышечную массу",
+};
+
+const GOAL_LABELS_EN: Record<Goal, string> = {
+  lose_weight:  "Lose Weight",
+  maintain:     "Stay Fit",
+  gain_muscle:  "Build Muscle",
 };
 
 function calcBMR(weight: number, height: number, age: number, gender: string): number {
@@ -47,9 +62,9 @@ function calcPlan(
   const tdee = Math.round(bmr * ACTIVITY_MULTIPLIERS[activity]);
 
   let calories: number;
-  if (goal === "lose_weight")  calories = Math.round(tdee * 0.80);
-  else if (goal === "gain_muscle") calories = Math.round(tdee * 1.10);
-  else                         calories = tdee;
+  if (goal === "lose_weight")       calories = Math.round(tdee * 0.80);
+  else if (goal === "gain_muscle")  calories = Math.round(tdee * 1.10);
+  else                              calories = tdee;
 
   const proteinPerKg = goal === "gain_muscle" ? 2.2 : goal === "lose_weight" ? 2.0 : 1.8;
   const protein = Math.round(weight * proteinPerKg);
@@ -61,9 +76,10 @@ function calcPlan(
 }
 
 export default function ResultScreen() {
-  const { colors: S } = useSettings();
+  const { colors: S, lang } = useSettings();
   const [saving,     setSaving]     = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const ru = lang === "ru";
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user } }) => setIsLoggedIn(!!user));
@@ -85,14 +101,13 @@ export default function ResultScreen() {
   const plan = calcPlan(weight, height, age, gender, activity, goal);
 
   const MACROS = [
-    { label: "Белки",    value: plan.protein, unit: "г", color: S.protein },
-    { label: "Углеводы", value: plan.carbs,   unit: "г", color: S.carbs   },
-    { label: "Жиры",     value: plan.fat,     unit: "г", color: S.fat     },
+    { labelRu: "Белки",    labelEn: "Protein", value: plan.protein, unit: ru ? "г" : "g", color: S.protein },
+    { labelRu: "Углеводы", labelEn: "Carbs",   value: plan.carbs,   unit: ru ? "г" : "g", color: S.carbs   },
+    { labelRu: "Жиры",     labelEn: "Fat",     value: plan.fat,     unit: ru ? "г" : "g", color: S.fat     },
   ];
 
   async function handleContinue() {
     if (isLoggedIn) {
-      // Пользователь уже авторизован (повторный онбординг) — сохраняем сразу
       setSaving(true);
       try {
         const { data: { user } } = await supabase.auth.getUser();
@@ -118,11 +133,13 @@ export default function ResultScreen() {
         track("onboarding_done");
         router.replace("/(tabs)");
       } catch {
-        Alert.alert("Ошибка", "Не удалось сохранить данные. Проверь соединение.");
+        Alert.alert(
+          ru ? "Ошибка" : "Error",
+          ru ? "Не удалось сохранить данные. Проверь соединение." : "Failed to save data. Check your connection.",
+        );
         setSaving(false);
       }
     } else {
-      // Новый пользователь — передаём план в register
       track("onboarding_done");
       router.push({
         pathname: "/(auth)/register",
@@ -164,16 +181,23 @@ export default function ResultScreen() {
         </View>
 
         <Text style={{ color: S.text, fontSize: 28, fontWeight: "800", letterSpacing: -0.5, marginBottom: 6 }}>
-          {name ? `${name}, твой план! 🎯` : "Твой план 🎯"}
+          {name
+            ? (ru ? `${name}, твой план! 🎯` : `${name}, your plan! 🎯`)
+            : (ru ? "Твой план 🎯" : "Your plan 🎯")
+          }
         </Text>
 
         {/* Tags row */}
         <View style={{ flexDirection: "row", gap: 8, marginBottom: 28, flexWrap: "wrap" }}>
           <View style={{ backgroundColor: S.card2, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 5 }}>
-            <Text style={{ color: S.textSub, fontSize: 13 }}>{GOAL_LABELS[goal]}</Text>
+            <Text style={{ color: S.textSub, fontSize: 13 }}>
+              {ru ? GOAL_LABELS_RU[goal] : GOAL_LABELS_EN[goal]}
+            </Text>
           </View>
           <View style={{ backgroundColor: S.card2, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 5 }}>
-            <Text style={{ color: S.textSub, fontSize: 13 }}>{ACTIVITY_LABELS[activity]}</Text>
+            <Text style={{ color: S.textSub, fontSize: 13 }}>
+              {ru ? ACTIVITY_LABELS_RU[activity] : ACTIVITY_LABELS_EN[activity]}
+            </Text>
           </View>
         </View>
 
@@ -187,16 +211,18 @@ export default function ResultScreen() {
             color: S.accent, fontSize: 56, fontWeight: "900",
             letterSpacing: -2, fontVariant: ["tabular-nums"],
           }}>
-            {plan.calories.toLocaleString("ru")}
+            {plan.calories.toLocaleString(ru ? "ru" : "en")}
           </Text>
-          <Text style={{ color: S.textSub, fontSize: 16, marginTop: 4 }}>ккал / день</Text>
+          <Text style={{ color: S.textSub, fontSize: 16, marginTop: 4 }}>
+            {ru ? "ккал / день" : "kcal / day"}
+          </Text>
         </View>
 
         {/* Macros */}
         <View style={{ flexDirection: "row", gap: 10, marginBottom: 24 }}>
           {MACROS.map((m) => (
             <View
-              key={m.label}
+              key={m.labelRu}
               style={{
                 flex: 1, backgroundColor: S.card, borderRadius: 16, padding: 16,
                 alignItems: "center", borderWidth: 1, borderColor: S.border,
@@ -209,15 +235,19 @@ export default function ResultScreen() {
                 {m.value}
               </Text>
               <Text style={{ color: S.textSub, fontSize: 12, marginTop: 2 }}>{m.unit}</Text>
-              <Text style={{ color: S.text, fontSize: 12, fontWeight: "600", marginTop: 4 }}>{m.label}</Text>
+              <Text style={{ color: S.text, fontSize: 12, fontWeight: "600", marginTop: 4 }}>
+                {ru ? m.labelRu : m.labelEn}
+              </Text>
             </View>
           ))}
         </View>
 
         {/* Disclaimer */}
         <Text style={{ color: S.textSub, fontSize: 12, lineHeight: 18, flex: 1 }}>
-          Это отправная точка на основе расчётных формул. Наблюдай за результатами и корректируй по самочувствию.{" "}
-          <Text style={{ color: S.muted }}>Не является медицинским советом.</Text>
+          {ru
+            ? <>Это отправная точка на основе расчётных формул. Наблюдай за результатами и корректируй по самочувствию.{" "}<Text style={{ color: S.muted }}>Не является медицинским советом.</Text></>
+            : <>This is a starting point based on standard formulas. Track your results and adjust based on how you feel.{" "}<Text style={{ color: S.muted }}>Not medical advice.</Text></>
+          }
         </Text>
 
         <TouchableOpacity
@@ -235,7 +265,10 @@ export default function ResultScreen() {
           {saving
             ? <ActivityIndicator color="#0D3A35" />
             : <Text style={{ color: "#0D3A35", fontWeight: "800", fontSize: 17 }}>
-                {isLoggedIn ? "Сохранить план" : "Создать аккаунт и начать"}
+                {isLoggedIn
+                  ? (ru ? "Сохранить план" : "Save Plan")
+                  : (ru ? "Создать аккаунт и начать" : "Create Account & Start")
+                }
               </Text>
           }
         </TouchableOpacity>
@@ -247,8 +280,8 @@ export default function ResultScreen() {
             style={{ alignItems: "center", paddingVertical: 14 }}
           >
             <Text style={{ color: S.muted, fontSize: 14 }}>
-              Уже есть аккаунт?{" "}
-              <Text style={{ color: S.accent, fontWeight: "600" }}>Войти</Text>
+              {ru ? "Уже есть аккаунт?" : "Already have an account?"}{" "}
+              <Text style={{ color: S.accent, fontWeight: "600" }}>{ru ? "Войти" : "Sign In"}</Text>
             </Text>
           </TouchableOpacity>
         )}

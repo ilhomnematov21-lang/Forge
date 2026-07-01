@@ -5,16 +5,35 @@ import { useSettings } from "../../lib/settings-context";
 import { StepDots } from "./_shared";
 import type { Goal } from "../../types/database";
 
-const OPTIONS: { value: Goal; label: string; sub: string }[] = [
-  { value: "lose_weight",  label: "Снизить вес",            sub: "Дефицит калорий, сохранение мышц" },
-  { value: "maintain",     label: "Поддержать форму",        sub: "Поддерживающий уровень калорий" },
-  { value: "gain_muscle",  label: "Набрать мышечную массу",  sub: "Профицит калорий, рост силы" },
+const OPTIONS: { value: Goal; ru: string; subRu: string; en: string; subEn: string }[] = [
+  {
+    value:  "lose_weight",
+    ru:     "Снизить вес",
+    subRu:  "Дефицит калорий, сохранение мышц",
+    en:     "Lose Weight",
+    subEn:  "Calorie deficit, preserve muscle",
+  },
+  {
+    value:  "maintain",
+    ru:     "Поддержать форму",
+    subRu:  "Поддерживающий уровень калорий",
+    en:     "Stay Fit",
+    subEn:  "Maintenance calorie level",
+  },
+  {
+    value:  "gain_muscle",
+    ru:     "Набрать мышечную массу",
+    subRu:  "Профицит калорий, рост силы",
+    en:     "Build Muscle",
+    subEn:  "Calorie surplus, strength gain",
+  },
 ];
 
 export default function GoalScreen() {
-  const { colors: S } = useSettings();
+  const { colors: S, lang } = useSettings();
   const params = useLocalSearchParams<{ name?: string }>();
   const [selected, setSelected] = useState<Goal>("maintain");
+  const ru = lang === "ru";
 
   function next() {
     router.push({ pathname: "/onboarding/body", params: { goal: selected, name: params.name ?? "" } });
@@ -29,10 +48,10 @@ export default function GoalScreen() {
 
         <View style={{ marginTop: 36, marginBottom: 36 }}>
           <Text style={{ color: S.text, fontSize: 28, fontWeight: "800", letterSpacing: -0.5, lineHeight: 34 }}>
-            Какая у тебя цель?
+            {ru ? "Какая у тебя цель?" : "What's your goal?"}
           </Text>
           <Text style={{ color: S.textSub, fontSize: 15, marginTop: 8 }}>
-            Влияет на расчёт калорий
+            {ru ? "Влияет на расчёт калорий" : "Affects calorie calculation"}
           </Text>
         </View>
 
@@ -62,11 +81,11 @@ export default function GoalScreen() {
                     {active && <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: "#14161A" }} />}
                   </View>
                   <Text style={{ color: active ? S.accent : S.text, fontWeight: "700", fontSize: 16, flex: 1 }}>
-                    {opt.label}
+                    {ru ? opt.ru : opt.en}
                   </Text>
                 </View>
                 <Text style={{ color: S.textSub, fontSize: 13, marginTop: 6, marginLeft: 30 }}>
-                  {opt.sub}
+                  {ru ? opt.subRu : opt.subEn}
                 </Text>
               </TouchableOpacity>
             );
@@ -84,7 +103,9 @@ export default function GoalScreen() {
             marginTop: 24,
           }}
         >
-          <Text style={{ color: "#0D3A35", fontWeight: "800", fontSize: 17 }}>Далее</Text>
+          <Text style={{ color: "#0D3A35", fontWeight: "800", fontSize: 17 }}>
+            {ru ? "Далее" : "Next"}
+          </Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>

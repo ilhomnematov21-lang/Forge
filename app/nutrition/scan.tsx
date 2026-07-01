@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect } from "react";
-import { View, Text, TouchableOpacity, StyleSheet, Alert, useWindowDimensions } from "react-native";
+import { View, Text, TouchableOpacity, StyleSheet, useWindowDimensions } from "react-native";
+import { Alert } from "../../components/ForgeAlert";
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from "expo-camera";
 import { router, useLocalSearchParams, Stack, useFocusEffect } from "expo-router";
 import { Camera } from "phosphor-react-native";
@@ -135,7 +136,7 @@ export default function ScanScreen() {
         />
       )}
       {(!cameraReady || mountError) && (
-        <View style={[StyleSheet.absoluteFillObject, { alignItems: "center", justifyContent: "center", gap: 12 }]}>
+        <View style={[StyleSheet.absoluteFill, { alignItems: "center", justifyContent: "center", gap: 12 }]}>
           {mountError
             ? <Text style={{ color: "#f43f5e", fontSize: 13, textAlign: "center", paddingHorizontal: 24 }}>Ошибка камеры: {mountError}</Text>
             : <Text style={{ color: "#fff", fontSize: 14 }}>Открываем камеру...</Text>
@@ -144,7 +145,7 @@ export default function ScanScreen() {
       )}
 
       {/* Dim overlay */}
-      <View style={StyleSheet.absoluteFillObject} pointerEvents="none">
+      <View style={StyleSheet.absoluteFill} pointerEvents="none">
         <View style={{ flex: 1, flexDirection: "row" }}>
           <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.55)" }} />
           <View style={{ width: 256 }} />
@@ -163,7 +164,7 @@ export default function ScanScreen() {
       </View>
 
       {/* Corner frame */}
-      <View style={StyleSheet.absoluteFillObject} pointerEvents="none">
+      <View style={StyleSheet.absoluteFill} pointerEvents="none">
         <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
           <View style={{ width: 256, height: 256 }}>
             <View style={{ position: "absolute", top: 0,    left: 0,  width: 32, height: 32, borderTopWidth: 3,    borderLeftWidth: 3,  borderColor: "#fff", borderRadius: 4 }} />

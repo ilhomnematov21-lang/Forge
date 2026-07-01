@@ -5,13 +5,13 @@ import {
 import { router } from "expo-router";
 import {
   PersonSimpleRun, Barbell, Lightning, Sparkle,
-  ArrowsOut, PersonSimpleWalk, Fire, ArrowLeft,
+  ArrowsOut, PersonSimpleWalk, Fire, ArrowLeft, type Icon,
 } from "phosphor-react-native";
 import { useSettings } from "../../lib/settings-context";
 import { supabase } from "../../lib/supabase";
 import { EXERCISES, MUSCLE_GROUP_EN, type ExerciseInfo } from "../../lib/exercise-data";
 
-type PhosphorIcon = React.ComponentType<{ size?: number; color?: string; weight?: string }>;
+type PhosphorIcon = Icon;
 
 // ─── Данные шагов ──────────────────────────────────────────────────────────────
 
@@ -152,10 +152,9 @@ export default function BuilderScreen() {
           defaultReps:  ex.defaultReps,
         }));
         const title = (ru ? FOCUS_OPTIONS.find((f) => f.id === focus)?.label : FOCUS_OPTIONS.find((f) => f.id === focus)?.labelEn) ?? (ru ? "Тренировка" : "Workout");
-        const { data: plan } = await supabase
-          .from("planned_workouts")
+        const { data: plan } = await (supabase.from("planned_workouts") as any)
           .insert({ user_id: user.id, source: "builder", title, exercises })
-          .select("id").single();
+          .select("id").single() as { data: { id: string } | null };
         if (plan?.id) {
           router.push({ pathname: "/workout/active", params: { planId: plan.id } });
           return;
@@ -324,7 +323,7 @@ export default function BuilderScreen() {
                     <Text style={{ color: S.cyan, fontWeight: "800", fontSize: 15 }}>{i + 1}</Text>
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={{ color: S.text, fontWeight: "600", fontSize: 14 }}>{ex.name}</Text>
+                    <Text style={{ color: S.text, fontWeight: "600", fontSize: 14 }}>{ru ? ex.name : ex.nameEn}</Text>
                     <Text style={{ color: S.muted, fontSize: 12, marginTop: 2 }}>
                       {ex.defaultSets} {ru ? "подхода" : "sets"} · {ex.defaultReps} {ru ? "повторений" : "reps"}
                     </Text>

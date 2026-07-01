@@ -1,8 +1,9 @@
 import { useState } from "react";
 import {
   View, Text, TextInput, TouchableOpacity,
-  KeyboardAvoidingView, Platform, ActivityIndicator, Alert, ScrollView,
+  KeyboardAvoidingView, Platform, ActivityIndicator, ScrollView,
 } from "react-native";
+import { Alert } from "../../components/ForgeAlert";
 import { Link, router, useLocalSearchParams } from "expo-router";
 import { ArrowLeft } from "phosphor-react-native";
 import { useForm, Controller } from "react-hook-form";

@@ -1,12 +1,12 @@
-import { createClient } from "jsr:@supabase/supabase-js@2";
+import {
+  CORS_PREFLIGHT, CORS_HEADERS,
+  getAuthenticatedClients, isOverDailyLimit,
+  getCached, bumpCacheHit, saveToCache,
+  callClaude, logUsage,
+} from "../_shared/claude.ts";
 
-const ANTHROPIC_API_KEY   = Deno.env.get("ANTHROPIC_API_KEY")!;
-const SUPABASE_URL         = Deno.env.get("SUPABASE_URL")!;
-const SUPABASE_SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-
-const MODEL       = "claude-haiku-4-5-20251001";
-const MAX_TOKENS  = 4096;
-const DAILY_LIMIT = 5;
+const DAILY_LIMIT    = 5;
+const MAX_TOKENS     = 4096;
 const CACHE_TTL_DAYS = 7;
 
 const DAY_NAMES_RU = ["Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье"];
@@ -61,37 +61,14 @@ ${isRu ? "Отвечай ТОЛЬКО JSON, без markdown, без поясне
 }
 
 Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, {
-      headers: {
-        "Access-Control-Allow-Origin":  "*",
-        "Access-Control-Allow-Headers": "Authorization, Content-Type",
-        "Access-Control-Allow-Methods": "POST, OPTIONS",
-      },
-    });
-  }
-
-  const corsHeaders = {
-    "Access-Control-Allow-Origin":  "*",
-    "Access-Control-Allow-Headers": "Authorization, Content-Type",
-    "Content-Type": "application/json",
-  };
+  if (req.method === "OPTIONS") return CORS_PREFLIGHT;
 
   try {
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: corsHeaders });
+    const auth = await getAuthenticatedClients(req);
+    if (!auth) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: CORS_HEADERS });
     }
-
-    const supabaseAdmin = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
-    const supabaseUser  = createClient(SUPABASE_URL, Deno.env.get("SUPABASE_ANON_KEY")!, {
-      global: { headers: { Authorization: authHeader } },
-    });
-
-    const { data: { user }, error: authError } = await supabaseUser.auth.getUser();
-    if (authError || !user) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: corsHeaders });
-    }
+    const { user, supabaseAdmin } = auth;
 
     const body = await req.json() as {
       calories: number;
@@ -99,8 +76,9 @@ Deno.serve(async (req: Request) => {
       lang:     string;
     };
 
-    if (!body.calories || body.calories < 500 || body.calories > 10000) {
-      return new Response(JSON.stringify({ error: "Invalid calories" }), { status: 400, headers: corsHeaders });
+    const calories = Number(body.calories);
+    if (!Number.isFinite(calories) || calories < 800 || calories > 6000) {
+      return new Response(JSON.stringify({ error: "invalid calories" }), { status: 400, headers: CORS_HEADERS });
     }
 
     const ALLOWED_GOALS = ["lose_weight", "gain_muscle", "maintain"];
@@ -108,97 +86,50 @@ Deno.serve(async (req: Request) => {
     const goal = ALLOWED_GOALS.includes(body.goal) ? body.goal : "maintain";
     const lang = ALLOWED_LANGS.includes(body.lang) ? body.lang : "ru";
 
-    // ── 1. Проверяем кэш (до rate limit check — кэш бесплатный) ─────────────
-    const cacheKey = mealPlanCacheKey(body.calories, goal, lang);
-    const { data: cached } = await supabaseAdmin
-      .from("ai_cache")
-      .select("id, response")
-      .eq("cache_key", cacheKey)
-      .gt("expires_at", new Date().toISOString())
-      .maybeSingle();
-
+    // Проверяем кэш (до rate limit — кэш бесплатный)
+    const cacheKey = mealPlanCacheKey(calories, goal, lang);
+    const cached = await getCached(supabaseAdmin, cacheKey);
     if (cached) {
-      // Обновляем счётчик попаданий асинхронно, не ждём
-      supabaseAdmin
-        .from("ai_cache")
-        .update({ hits: (cached as any).hits + 1 })
-        .eq("id", (cached as any).id)
-        .then(() => {});
-      return new Response(JSON.stringify({ ...(cached as any).response, cached: true }), { headers: corsHeaders });
+      bumpCacheHit(supabaseAdmin, cached.id, cached.hits);
+      return new Response(JSON.stringify({ ...(cached.response as object), cached: true }), { headers: CORS_HEADERS });
     }
 
-    // ── 2. Rate limit (только для реальных вызовов Claude) ───────────────────
-    const todayStart = new Date();
-    todayStart.setHours(0, 0, 0, 0);
-
-    const { count } = await supabaseAdmin
-      .from("ai_usage")
-      .select("id", { count: "exact", head: true })
-      .eq("user_id", user.id)
-      .eq("feature", "ai-meal-plan")
-      .gte("created_at", todayStart.toISOString());
-
-    if ((count ?? 0) >= DAILY_LIMIT) {
+    // Rate limit (только для реальных вызовов Claude)
+    if (await isOverDailyLimit(supabaseAdmin, user.id, "ai-meal-plan", DAILY_LIMIT)) {
       return new Response(
         JSON.stringify({ error: "Daily limit reached", limit: DAILY_LIMIT }),
-        { status: 429, headers: corsHeaders },
+        { status: 429, headers: CORS_HEADERS },
       );
     }
 
-    // ── 3. Вызываем Claude ───────────────────────────────────────────────────
-    const prompt = buildPrompt(body.calories, goal, lang);
+    // Вызываем Claude
+    const prompt = buildPrompt(calories, goal, lang);
+    const { data: claudeData, error: claudeError } = await callClaude({
+      messages:  [{ role: "user", content: prompt }],
+      maxTokens: MAX_TOKENS,
+    }, "ai-meal-plan");
 
-    const claudeRes = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: {
-        "x-api-key":         ANTHROPIC_API_KEY,
-        "anthropic-version": "2023-06-01",
-        "content-type":      "application/json",
-      },
-      body: JSON.stringify({
-        model:      MODEL,
-        max_tokens: MAX_TOKENS,
-        messages:   [{ role: "user", content: prompt }],
-      }),
-    });
-
-    if (!claudeRes.ok) {
-      const err = await claudeRes.json().catch(() => ({}));
-      return new Response(
-        JSON.stringify({ error: (err as any)?.error?.message ?? `Claude HTTP ${claudeRes.status}` }),
-        { status: 502, headers: corsHeaders },
-      );
+    if (claudeError || !claudeData) {
+      return new Response(JSON.stringify({ error: claudeError ?? "AI service error" }), { status: 502, headers: CORS_HEADERS });
     }
 
-    const claudeData = await claudeRes.json();
-    const text: string = claudeData.content?.[0]?.text ?? "";
-
+    const text: string = (claudeData as any).content?.[0]?.text ?? "";
     const match = text.match(/\{[\s\S]*\}/);
     if (!match) {
-      return new Response(JSON.stringify({ error: "Model did not return JSON" }), { status: 502, headers: corsHeaders });
+      return new Response(JSON.stringify({ error: "Model did not return JSON" }), { status: 502, headers: CORS_HEADERS });
     }
-
     const result = JSON.parse(match[0]);
 
-    // ── 4. Логируем использование + сохраняем в кэш ─────────────────────────
-    const expiresAt = new Date();
-    expiresAt.setDate(expiresAt.getDate() + CACHE_TTL_DAYS);
-
+    // Логируем использование + сохраняем в кэш (TTL_DAYS * 24 часа)
     await Promise.all([
-      supabaseAdmin.from("ai_usage").insert({ user_id: user.id, feature: "ai-meal-plan" }),
-      supabaseAdmin.from("ai_cache").upsert(
-        { cache_key: cacheKey, feature: "ai-meal-plan", response: result, hits: 0, expires_at: expiresAt.toISOString() },
-        { onConflict: "cache_key" },
-      ),
+      logUsage(supabaseAdmin, user.id, "ai-meal-plan"),
+      saveToCache(supabaseAdmin, cacheKey, "ai-meal-plan", result, CACHE_TTL_DAYS * 24),
     ]);
 
-    return new Response(JSON.stringify(result), { headers: corsHeaders });
+    return new Response(JSON.stringify(result), { headers: CORS_HEADERS });
 
   } catch (err: any) {
     console.error("[ai-meal-plan] error:", err);
-    return new Response(
-      JSON.stringify({ error: "Internal server error" }),
-      { status: 500, headers: corsHeaders },
-    );
+    return new Response(JSON.stringify({ error: "Internal server error" }), { status: 500, headers: CORS_HEADERS });
   }
 });

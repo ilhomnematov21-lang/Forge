@@ -37,17 +37,8 @@
           "NSHealthUpdateUsageDescription": "Forge записывает данные о тренировках в Apple Health"
         }
       ],
-      [
-        "react-native-health-connect",
-        {
-          "permissions": [
-            "ReadSteps",
-            "ReadHeartRate",
-            "ReadSleepSession",
-            "ReadTotalCaloriesBurned"
-          ]
-        }
-      ],
+      "react-native-health-connect",
+      "./plugins/with-health-connect-permissions",
       [
         "expo-build-properties",
         {

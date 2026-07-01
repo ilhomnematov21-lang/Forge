@@ -1,8 +1,9 @@
 import { useState } from "react";
 import {
   View, Text, ScrollView, TouchableOpacity,
-  TextInput, Image, ActivityIndicator, Alert,
+  TextInput, Image, ActivityIndicator,
 } from "react-native";
+import { Alert } from "../../components/ForgeAlert";
 import * as ImagePicker from "expo-image-picker";
 import * as FileSystem from "expo-file-system/legacy";
 import { Camera, Images, Sparkle, Clock, ForkKnife } from "phosphor-react-native";

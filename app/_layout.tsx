@@ -1,3 +1,4 @@
+import "react-native-get-random-values";
 import "../global.css";
 import { useEffect, useState } from "react";
 import { track } from "../lib/track";
@@ -5,7 +6,12 @@ import { View, Text, ActivityIndicator, Platform } from "react-native";
 import { Stack, router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import { Barbell } from "phosphor-react-native";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient } from "@tanstack/react-query";
+import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
+import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import NetInfo from "@react-native-community/netinfo";
+import { onlineManager } from "@tanstack/react-query";
 import * as Notifications from "expo-notifications";
 import { useFonts } from "expo-font";
 import {
@@ -22,16 +28,60 @@ import {
 } from "@expo-google-fonts/hanken-grotesk";
 import { supabase } from "../lib/supabase";
 import { SettingsProvider } from "../lib/settings-context";
+import { ForgeAlertRoot } from "../components/ForgeAlert";
+import type { FinishWorkoutVars } from "../hooks/use-workouts";
 import type { Session } from "@supabase/supabase-js";
+
+// Привязываем React Query к сетевому состоянию устройства
+onlineManager.setEventListener((setOnline) =>
+  NetInfo.addEventListener((state) => setOnline(!!state.isConnected)),
+);
 
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 2 * 60 * 1000,
-      retry: 1,
+      staleTime:            2 * 60 * 1000,
+      gcTime:               7 * 24 * 60 * 60 * 1000, // 7 дней — кэш переживёт перезапуск
+      retry:                1,
       refetchOnWindowFocus: false,
+      networkMode:          "offlineFirst", // читаем из кэша даже без сети
+    },
+    mutations: {
+      // networkMode: "online" (по умолчанию) — мутации ставятся на паузу
+      // при отсутствии сети и выполняются при её появлении
     },
   },
+});
+
+// ─── Регистрируем mutationFn по ключам ───────────────────────────────────────
+// React Query не может сериализовать функции в AsyncStorage.
+// setMutationDefaults — единственный способ возобновить паузированные мутации
+// после перезапуска приложения (resumePausedMutations вызывается в onSuccess).
+// Вода и еда используют networkMode:"always" и не паузируются — defaults не нужны.
+
+// 3 батч-запроса (workout → workout_exercises → workout_sets).
+// user_id уже в vars.workout.user_id — getUser нужен только для валидации сессии.
+queryClient.setMutationDefaults(["finish_workout"], {
+  mutationFn: async (vars: FinishWorkoutVars) => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error("Unauthorized");
+    const { error: w } = await (supabase.from("workouts") as any).insert(vars.workout);
+    if (w) throw w;
+    if (vars.workout_exercises.length) {
+      const { error: we } = await (supabase.from("workout_exercises") as any).insert(vars.workout_exercises);
+      if (we) throw we;
+    }
+    if (vars.workout_sets.length) {
+      const { error: ws } = await (supabase.from("workout_sets") as any).insert(vars.workout_sets);
+      if (ws) throw ws;
+    }
+  },
+});
+
+const asyncStoragePersister = createAsyncStoragePersister({
+  storage: AsyncStorage,
+  key:     "forge-rq-v1",
+  throttleTime: 1000,
 });
 
 if (Platform.OS !== "web") {
@@ -86,17 +136,13 @@ export default function RootLayout() {
         .maybeSingle()
         .then((r) => ({ data: r.data }));
       const { data } = await Promise.race([query, timeout]);
-      // Если профиль найден — берём флаг. Если данных нет — считаем онбординг пройденным
-      // чтобы не гонять авторизованного пользователя на приветствие при сетевых ошибках.
       setOnboardingDone((data as any)?.onboarding_completed ?? true);
     } catch {
-      // Таймаут или сетевая ошибка — предполагаем, что онбординг уже пройден
       setOnboardingDone(true);
     }
   }
 
   useEffect(() => {
-    // Fallback: force-initialize after 8s even if Supabase hangs
     const fallback = setTimeout(() => setInitialized(true), 8000);
 
     supabase.auth.getSession().then(async ({ data: { session } }) => {
@@ -119,6 +165,8 @@ export default function RootLayout() {
         await checkProfile(session);
       } else {
         setOnboardingDone(null);
+        // Очищаем кэш при выходе — данные другого пользователя не должны утекать
+        queryClient.clear();
       }
     });
 
@@ -170,7 +218,19 @@ export default function RootLayout() {
   }
 
   return (
-    <QueryClientProvider client={queryClient}>
+    <PersistQueryClientProvider
+      client={queryClient}
+      persistOptions={{ persister: asyncStoragePersister }}
+      onSuccess={() => {
+        // Кэш восстановлен из AsyncStorage — запускаем паузированные мутации.
+        // invalidateQueries после — чтобы UI показал актуальные данные.
+        queryClient.resumePausedMutations().then(() => {
+          queryClient.invalidateQueries({ queryKey: ["water_logs"] });
+          queryClient.invalidateQueries({ queryKey: ["food_logs"] });
+          queryClient.invalidateQueries({ queryKey: ["workouts"] });
+        });
+      }}
+    >
       <SettingsProvider>
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Screen name="(auth)" />
@@ -181,7 +241,8 @@ export default function RootLayout() {
           <Stack.Screen name="nutrition" options={{ headerShown: false }} />
           <Stack.Screen name="settings"  options={{ headerShown: true, presentation: "card" }} />
         </Stack>
+        <ForgeAlertRoot />
       </SettingsProvider>
-    </QueryClientProvider>
+    </PersistQueryClientProvider>
   );
 }

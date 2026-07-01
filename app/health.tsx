@@ -1,9 +1,10 @@
 import { useState, useCallback } from "react";
 import {
   View, Text, ScrollView, TouchableOpacity,
-  ActivityIndicator, Alert, Platform, Modal,
+  ActivityIndicator, Platform, Modal,
   TextInput, KeyboardAvoidingView,
 } from "react-native";
+import { Alert } from "../components/ForgeAlert";
 import { Stack, useFocusEffect } from "expo-router";
 import { Footprints, Heartbeat, Moon, ArrowsClockwise, Broadcast } from "phosphor-react-native";
 import { useSettings } from "../lib/settings-context";
@@ -60,14 +61,29 @@ function nowISO() { return new Date().toISOString(); }
 async function fetchHealthConnect(): Promise<Partial<TodayData>> {
   if (!HealthConnect) return {};
   try {
+    // getSdkStatus() is safe even when Health Connect is not installed.
+    // requestPermission() without this check throws ActivityNotFoundException
+    // natively on Android 12/13 if Health Connect app isn't present — crashing the app.
+    if (typeof HealthConnect.getSdkStatus === "function") {
+      const status = await HealthConnect.getSdkStatus();
+      // SdkAvailabilityStatus.SDK_AVAILABLE = 1
+      if (status !== 1) return {};
+    }
+
     const initialized = await HealthConnect.initialize();
     if (!initialized) return {};
 
-    await HealthConnect.requestPermission([
-      { accessType: "read", recordType: "Steps" },
-      { accessType: "read", recordType: "HeartRate" },
-      { accessType: "read", recordType: "SleepSession" },
-    ]);
+    // Separate try/catch: requestPermission opens a system dialog;
+    // if it fails we still try readRecords with existing permissions.
+    try {
+      await HealthConnect.requestPermission([
+        { accessType: "read", recordType: "Steps" },
+        { accessType: "read", recordType: "HeartRate" },
+        { accessType: "read", recordType: "SleepSession" },
+      ]);
+    } catch {
+      // user denied or dialog unavailable — proceed with whatever permissions exist
+    }
 
     const start = todayISO();
     const end   = nowISO();
