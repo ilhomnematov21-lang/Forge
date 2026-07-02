@@ -73,17 +73,11 @@ async function fetchHealthConnect(): Promise<Partial<TodayData>> {
     const initialized = await HealthConnect.initialize();
     if (!initialized) return {};
 
-    // Separate try/catch: requestPermission opens a system dialog;
-    // if it fails we still try readRecords with existing permissions.
-    try {
-      await HealthConnect.requestPermission([
-        { accessType: "read", recordType: "Steps" },
-        { accessType: "read", recordType: "HeartRate" },
-        { accessType: "read", recordType: "SleepSession" },
-      ]);
-    } catch {
-      // user denied or dialog unavailable — proceed with whatever permissions exist
-    }
+    await HealthConnect.requestPermission([
+      { accessType: "read", recordType: "Steps" },
+      { accessType: "read", recordType: "HeartRate" },
+      { accessType: "read", recordType: "SleepSession" },
+    ]);
 
     const start = todayISO();
     const end   = nowISO();
