@@ -67,17 +67,24 @@ async function fetchHealthConnect(): Promise<Partial<TodayData>> {
     if (typeof HealthConnect.getSdkStatus === "function") {
       const status = await HealthConnect.getSdkStatus();
       // SdkAvailabilityStatus.SDK_AVAILABLE = 1
-      if (status !== 1) return {};
+      if (status !== 1) {
+        Alert.alert("HC Debug", `getSdkStatus = ${status} (ожидается 1 = доступно)`);
+        return {};
+      }
     }
 
     const initialized = await HealthConnect.initialize();
-    if (!initialized) return {};
+    if (!initialized) {
+      Alert.alert("HC Debug", "initialize() вернул false");
+      return {};
+    }
 
-    await HealthConnect.requestPermission([
+    const permResult = await HealthConnect.requestPermission([
       { accessType: "read", recordType: "Steps" },
       { accessType: "read", recordType: "HeartRate" },
       { accessType: "read", recordType: "SleepSession" },
     ]);
+    Alert.alert("HC Debug", `requestPermission: ${JSON.stringify(permResult ?? "undefined")}`);
 
     const start = todayISO();
     const end   = nowISO();

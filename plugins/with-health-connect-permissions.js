@@ -1,54 +1,42 @@
-const { withAndroidManifest } = require("@expo/config-plugins");
+const { withAndroidManifest, AndroidConfig } = require("@expo/config-plugins");
 
-// react-native-health-connect v3 plugin only adds the intent-filter for the
-// permissions rationale, but does NOT add <uses-permission> or <queries>.
-// Without those, Health Connect never lists the app in its permissions screen,
-// and requestPermission() crashes on Android 12/13.
-module.exports = function withHealthConnectPermissions(config) {
-  return withAndroidManifest(config, (config) => {
-    const manifest = config.modResults.manifest;
+const HC_PERMISSIONS = [
+  "android.permission.health.READ_STEPS",
+  "android.permission.health.READ_HEART_RATE",
+  "android.permission.health.READ_SLEEP",
+  "android.permission.health.READ_TOTAL_CALORIES_BURNED",
+];
 
-    // 1. <uses-permission> for each Health Connect data type
-    if (!manifest["uses-permission"]) manifest["uses-permission"] = [];
-    const healthPerms = [
-      "android.permission.health.READ_STEPS",
-      "android.permission.health.READ_HEART_RATE",
-      "android.permission.health.READ_SLEEP",
-      "android.permission.health.READ_TOTAL_CALORIES_BURNED",
-    ];
-    for (const perm of healthPerms) {
-      const exists = manifest["uses-permission"].some(
-        (p) => p.$?.["android:name"] === perm
+module.exports = (config) =>
+  withAndroidManifest(config, (c) => {
+    // Use the official helper — takes full modResults, not just manifest
+    for (const permission of HC_PERMISSIONS) {
+      c.modResults = AndroidConfig.Permissions.addPermission(
+        c.modResults,
+        permission
       );
-      if (!exists) {
-        manifest["uses-permission"].push({ $: { "android:name": perm } });
-      }
     }
 
-    // 2. <queries> so Android lets the app discover Health Connect
-    if (!manifest.queries) manifest.queries = [];
-    const hcPackage = "com.google.android.apps.healthdata";
-    const hasQuery = manifest.queries.some((q) =>
-      q.package?.some((p) => p.$?.["android:name"] === hcPackage)
+    // Add <queries> so Android allows discovering Health Connect
+    const manifest = c.modResults.manifest;
+    if (!Array.isArray(manifest.queries)) manifest.queries = [];
+    const hcPkg = "com.google.android.apps.healthdata";
+    const already = manifest.queries.some((q) =>
+      Array.isArray(q.package) &&
+      q.package.some((p) => p.$?.["android:name"] === hcPkg)
     );
-    if (!hasQuery) {
+    if (!already) {
       manifest.queries.push({
-        package: [{ $: { "android:name": hcPackage } }],
+        package: [{ $: { "android:name": hcPkg } }],
         intent: [
           {
             action: [
-              {
-                $: {
-                  "android:name":
-                    "androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE",
-                },
-              },
+              { $: { "android:name": "androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" } },
             ],
           },
         ],
       });
     }
 
-    return config;
+    return c;
   });
-};
