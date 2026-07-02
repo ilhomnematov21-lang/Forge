@@ -20,6 +20,7 @@ module.exports = (config) =>
 
       let xml = fs.readFileSync(manifestPath, "utf-8");
 
+      // Add Health Connect uses-permission entries
       for (const perm of HC_PERMISSIONS) {
         if (!xml.includes(`"${perm}"`)) {
           xml = xml.replace(
@@ -27,6 +28,14 @@ module.exports = (config) =>
             `$1\n    <uses-permission android:name="${perm}" />`
           );
         }
+      }
+
+      // Add Health Connect package to <queries> so Android 11+ lets us discover it
+      if (!xml.includes("com.google.android.apps.healthdata")) {
+        xml = xml.replace(
+          "<queries>",
+          '<queries>\n    <package android:name="com.google.android.apps.healthdata" />'
+        );
       }
 
       fs.writeFileSync(manifestPath, xml, "utf-8");
