@@ -76,15 +76,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.ilkhom1111.sportai",
-      "versionCode": 2,
-      "permissions": [
-        "android.permission.health.READ_STEPS",
-        "android.permission.health.READ_HEART_RATE",
-        "android.permission.health.READ_SLEEP",
-        "android.permission.health.READ_TOTAL_CALORIES_BURNED",
-        "android.permission.health.WRITE_STEPS",
-        "android.permission.health.WRITE_EXERCISE"
-      ]
+      "versionCode": 3
     },
     "web": {
       "favicon": "./assets/favicon.png"
