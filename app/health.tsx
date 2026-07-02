@@ -107,8 +107,8 @@ async function fetchHealthConnect(): Promise<Partial<TodayData>> {
       : null;
 
     return { steps: steps || null, heartRate, sleep, stepSource: "health_connect" };
-  } catch {
-    return {};
+  } catch (e) {
+    throw e; // let syncHealth show the real error
   }
 }
 
