@@ -2,8 +2,9 @@ import {
   CORS_PREFLIGHT, CORS_HEADERS,
   getAuthenticatedClients, isOverDailyLimit,
   getCached, bumpCacheHit, saveToCache,
-  callClaude, logUsage,
-} from "../_shared/claude.ts";
+  callLLM, logUsage,
+  type LLMMessage,
+} from "../_shared/llm.ts";
 
 const DAILY_LIMIT     = 10;
 const CACHE_TTL_HOURS = 24;
@@ -24,7 +25,7 @@ function chefTextCacheKey(ingredients: string): string {
 const RECIPE_TOOL = {
   name: "return_recipes",
   description: "Return recipes with macros. Always call this tool with your answer.",
-  input_schema: {
+  inputSchema: {
     type: "object",
     properties: {
       detected_ingredients: {
@@ -104,7 +105,7 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    // Rate limit (только для реальных вызовов Claude)
+    // Rate limit (только для реальных вызовов LLM)
     if (await isOverDailyLimit(supabaseAdmin, user.id, "ai-chef", DAILY_LIMIT)) {
       return new Response(
         JSON.stringify({ error: "Daily limit reached", limit: DAILY_LIMIT }),
@@ -112,8 +113,8 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    // Формируем сообщение для Claude
-    let messages: unknown[];
+    // Формируем сообщение для LLM
+    let messages: LLMMessage[];
     if (body.mode === "photo") {
       if (!body.imageBase64) {
         return new Response(JSON.stringify({ error: "imageBase64 required" }), { status: 400, headers: CORS_HEADERS });
@@ -124,7 +125,7 @@ Deno.serve(async (req: Request) => {
       messages = [{
         role: "user",
         content: [
-          { type: "image", source: { type: "base64", media_type: "image/jpeg", data: body.imageBase64 } },
+          { type: "image", mediaType: "image/jpeg", data: body.imageBase64 },
           { type: "text",  text: PHOTO_PROMPT },
         ],
       }];
@@ -139,25 +140,21 @@ Deno.serve(async (req: Request) => {
       messages = [{ role: "user", content: textPrompt(safeIngredients) }];
     }
 
-    // Вызываем Claude
-    const { data: claudeData, error: claudeError } = await callClaude({
+    // Вызываем LLM
+    const { data: llmData, error: llmError } = await callLLM({
       messages,
-      maxTokens:  2048,
-      tools:      [RECIPE_TOOL],
-      toolChoice: { type: "auto" },
+      maxTokens: 2048,
+      tools:     [RECIPE_TOOL],
     }, "ai-chef");
 
-    if (claudeError || !claudeData) {
-      return new Response(JSON.stringify({ error: claudeError ?? "AI service error" }), { status: 502, headers: CORS_HEADERS });
+    if (llmError || !llmData) {
+      return new Response(JSON.stringify({ error: llmError ?? "AI service error" }), { status: 502, headers: CORS_HEADERS });
     }
 
-    const toolUse = ((claudeData as any).content ?? []).find(
-      (b: any) => b.type === "tool_use" && b.name === "return_recipes",
-    );
-    if (!toolUse) {
+    if (!llmData.toolInput) {
       return new Response(JSON.stringify({ error: "Model did not return structured output" }), { status: 502, headers: CORS_HEADERS });
     }
-    const result = toolUse.input;
+    const result = llmData.toolInput;
 
     // Логируем использование + сохраняем в кэш (text mode)
     const saves: Promise<unknown>[] = [logUsage(supabaseAdmin, user.id, "ai-chef")];

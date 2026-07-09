@@ -2,8 +2,8 @@ import {
   CORS_PREFLIGHT, CORS_HEADERS,
   getAuthenticatedClients, isOverDailyLimit,
   getCached, bumpCacheHit, saveToCache,
-  callClaude, logUsage,
-} from "../_shared/claude.ts";
+  callLLM, logUsage,
+} from "../_shared/llm.ts";
 
 const DAILY_LIMIT    = 5;
 const MAX_TOKENS     = 4096;
@@ -94,7 +94,7 @@ Deno.serve(async (req: Request) => {
       return new Response(JSON.stringify({ ...(cached.response as object), cached: true }), { headers: CORS_HEADERS });
     }
 
-    // Rate limit (только для реальных вызовов Claude)
+    // Rate limit (только для реальных вызовов LLM)
     if (await isOverDailyLimit(supabaseAdmin, user.id, "ai-meal-plan", DAILY_LIMIT)) {
       return new Response(
         JSON.stringify({ error: "Daily limit reached", limit: DAILY_LIMIT }),
@@ -102,18 +102,18 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    // Вызываем Claude
+    // Вызываем LLM
     const prompt = buildPrompt(calories, goal, lang);
-    const { data: claudeData, error: claudeError } = await callClaude({
+    const { data: llmData, error: llmError } = await callLLM({
       messages:  [{ role: "user", content: prompt }],
       maxTokens: MAX_TOKENS,
     }, "ai-meal-plan");
 
-    if (claudeError || !claudeData) {
-      return new Response(JSON.stringify({ error: claudeError ?? "AI service error" }), { status: 502, headers: CORS_HEADERS });
+    if (llmError || !llmData) {
+      return new Response(JSON.stringify({ error: llmError ?? "AI service error" }), { status: 502, headers: CORS_HEADERS });
     }
 
-    const text: string = (claudeData as any).content?.[0]?.text ?? "";
+    const text: string = llmData.text ?? "";
     const match = text.match(/\{[\s\S]*\}/);
     if (!match) {
       return new Response(JSON.stringify({ error: "Model did not return JSON" }), { status: 502, headers: CORS_HEADERS });
