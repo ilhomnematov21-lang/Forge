@@ -72,7 +72,12 @@ export default function AddFoodScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: ru ? "Добавить продукт" : "Add Food" }} />
+      <Stack.Screen options={{
+        title: ru ? "Добавить продукт" : "Add Food",
+        headerStyle: { backgroundColor: S.bg },
+        headerTintColor: S.accent,
+        headerTitleStyle: { fontFamily: "HankenGrotesk_600SemiBold", color: S.text },
+      }} />
       <ScrollView style={{ flex: 1, backgroundColor: S.bg }} contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
 
         {/* Product name */}

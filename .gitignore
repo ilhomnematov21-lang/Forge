@@ -45,3 +45,4 @@ supabase/.temp/
 
 # Claude Code local settings
 .claude/
+.mcp.json

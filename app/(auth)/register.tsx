@@ -68,7 +68,7 @@ export default function RegisterScreen() {
       const { data: authData, error } = await supabase.auth.signUp({
         email: data.email,
         password: data.password,
-        options: { data: { name: data.name } },
+        options: { data: { name: data.name }, emailRedirectTo: "forge://auth/confirm" },
       });
 
       if (error) {

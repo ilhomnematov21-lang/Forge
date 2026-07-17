@@ -1,5 +1,5 @@
-import { useCallback } from "react";
-import { View, Text, ScrollView, TouchableOpacity, Image } from "react-native";
+import { useCallback, useEffect } from "react";
+import { View, Text, ScrollView, TouchableOpacity, Image, AppState } from "react-native";
 import { Alert } from "../../components/ForgeAlert";
 import Svg, { Circle } from "react-native-svg";
 import { router, useFocusEffect } from "expo-router";
@@ -18,6 +18,7 @@ import { useActiveChallenge, useDismissChallenge } from "../../hooks/use-active-
 import { useAchievementCount } from "../../hooks/use-achievements";
 import { useWorkoutBonus } from "../../hooks/use-workout-bonus";
 import { useHealthToday } from "../../hooks/use-health-today";
+import { autoSyncHealth } from "../../lib/health-sync";
 import { ScreenLoader } from "../../components/ScreenStates";
 import type { UserProgramProgress } from "../../types/database";
 
@@ -160,7 +161,24 @@ export default function DashboardScreen() {
     queryClient.invalidateQueries({ queryKey: ["achievement_count"] });
     if (workoutSync) queryClient.invalidateQueries({ queryKey: ["workout_bonus"] });
     queryClient.invalidateQueries({ queryKey: ["health_today"] });
+
+    // Тихая автосинхронизация здоровья — без похода в настройки
+    autoSyncHealth().then((synced) => {
+      if (synced) queryClient.invalidateQueries({ queryKey: ["health_today"] });
+    });
   }, [queryClient, workoutSync]));
+
+  // Автосинхронизация при возврате приложения из фона
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") {
+        autoSyncHealth().then((synced) => {
+          if (synced) queryClient.invalidateQueries({ queryKey: ["health_today"] });
+        });
+      }
+    });
+    return () => sub.remove();
+  }, [queryClient]);
 
   // ── Greeting ──
   const now      = new Date();

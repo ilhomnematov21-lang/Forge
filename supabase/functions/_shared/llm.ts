@@ -1,19 +1,25 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
-const QWEN_API_KEY        = Deno.env.get("QWEN_API_KEY")!;
-// DashScope has separate regions with separate keys/endpoints — international
-// vs China. Override QWEN_BASE_URL via `supabase secrets set` if the key was
-// issued for the China region (https://dashscope.aliyuncs.com/compatible-mode/v1).
-const QWEN_BASE_URL       = Deno.env.get("QWEN_BASE_URL") ?? "https://dashscope-intl.aliyuncs.com/compatible-mode/v1";
+const OPENROUTER_API_KEY  = Deno.env.get("OPENROUTER_API_KEY")!;
+const OPENROUTER_BASE_URL = Deno.env.get("OPENROUTER_BASE_URL") ?? "https://openrouter.ai/api/v1";
+// Необязательные заголовки атрибуции — влияют только на отображение приложения
+// в рейтингах openrouter.ai, на работу API не влияют.
+const SITE_URL             = Deno.env.get("OPENROUTER_SITE_URL")  ?? "https://forge.app";
+const SITE_NAME            = Deno.env.get("OPENROUTER_SITE_NAME") ?? "Forge";
 const SUPABASE_URL         = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_ANON_KEY    = Deno.env.get("SUPABASE_ANON_KEY")!;
 const SUPABASE_SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
-// Текстовая модель и vision-модель — отдельные константы, потому что не все
-// модели Qwen одинаково хорошо поддерживают function calling + изображения
-// одновременно. callLLM сам выбирает нужную по наличию image-блока в messages.
-export const MODEL        = Deno.env.get("QWEN_MODEL")        ?? "qwen-plus";
-export const VISION_MODEL = Deno.env.get("QWEN_VISION_MODEL") ?? "qwen-vl-plus";
+// qwen/qwen3.7-plus поддерживает и function calling, и image input одновременно,
+// поэтому по умолчанию используется для обеих констант — но они разделены на
+// случай, если для фото-режима понадобится другая модель.
+export const MODEL        = Deno.env.get("OPENROUTER_MODEL")        ?? "qwen/qwen3.7-plus";
+export const VISION_MODEL = Deno.env.get("OPENROUTER_VISION_MODEL") ?? "qwen/qwen3.7-plus";
+
+// Раньше температура вообще не передавалась (использовался дефолт провайдера,
+// обычно ≤1.0). 1.15 — осознанное повышение разнообразия ответов, не
+// выходящее за пределы связности (безопасный диапазон <1.5).
+const DEFAULT_TEMPERATURE = Number(Deno.env.get("OPENROUTER_TEMPERATURE") ?? "1.15");
 
 // ─── CORS ─────────────────────────────────────────────────────────────────────
 export const CORS_PREFLIGHT = new Response(null, {
@@ -29,6 +35,63 @@ export const CORS_HEADERS = {
   "Access-Control-Allow-Headers": "Authorization, Content-Type",
   "Content-Type": "application/json",
 };
+
+export const CORS_HEADERS_STREAM = {
+  "Access-Control-Allow-Origin":  "*",
+  "Access-Control-Allow-Headers": "Authorization, Content-Type",
+  "Content-Type": "text/event-stream",
+  "Cache-Control": "no-cache",
+  "Connection": "keep-alive",
+};
+
+// Пока эта функция ждёт медленный upstream-вызов (LLM), клиенту не уходит ни
+// одного байта — платформенный гейтвей перед edge-функцией (или сама мобильная
+// сеть) видит "тихое" соединение и рвёт его по time-to-first-byte таймауту
+// ДО того, как callLLM/streamLLM вообще успевает ответить. Раньше "чистая"
+// ошибка/таймаут внутри callLLM/streamLLM не помогала именно поэтому — сама
+// пауза ожидания ответа от OpenRouter ничем не была прикрыта на HTTP-уровне.
+// Раз в HEARTBEAT_MS шлём один байт, чтобы соединение оставалось "живым".
+const HEARTBEAT_MS = 15_000;
+
+// Оборачивает медленный (не-стриминговый) вызов в HTTP-ответ с телом-стримом:
+// заголовки клиенту уходят сразу, а пока `run()` не резолвится — раз в
+// HEARTBEAT_MS шлём пробельный байт (валиден как незначащий whitespace в
+// начале JSON, `res.json()`/`JSON.parse` у клиента его прозрачно пропускают).
+// Как только `run()` готов — дописываем реальное JSON-тело и закрываем стрим.
+// HTTP-статус всегда 200 (сменить его после начала стрима уже нельзя) —
+// ошибки кодируются в теле как { error: "..." }, вызывающий код (клиент) уже
+// умеет их читать через `data.error`.
+export function streamedJsonResponse(
+  run: () => Promise<unknown>,
+  headers: Record<string, string>,
+): Response {
+  const encoder = new TextEncoder();
+  const body = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      let settled = false;
+      const heartbeat = setInterval(() => {
+        if (!settled) {
+          try { controller.enqueue(encoder.encode(" ")); } catch { /* уже закрыт */ }
+        }
+      }, HEARTBEAT_MS);
+
+      let result: unknown;
+      try {
+        result = await run();
+      } catch (e) {
+        console.error("[streamedJsonResponse] handler threw:", e);
+        result = { error: "Internal server error" };
+      } finally {
+        settled = true;
+        clearInterval(heartbeat);
+      }
+
+      controller.enqueue(encoder.encode(JSON.stringify(result)));
+      controller.close();
+    },
+  });
+  return new Response(body, { headers: { ...headers, "Content-Type": "application/json" } });
+}
 
 // ─── Auth ─────────────────────────────────────────────────────────────────────
 type DbClient = ReturnType<typeof createClient>;
@@ -51,12 +114,17 @@ export async function getAuthenticatedClients(
 }
 
 // ─── Rate limit ───────────────────────────────────────────────────────────────
-export async function isOverDailyLimit(
+// Остаток считается как limit минус число строк ai_usage с начала текущих
+// суток — это скользящее окно, а не убывающий баланс, поэтому неиспользованные
+// запросы не переносятся на следующий день и не накапливаются: в 00:00 счётчик
+// count естественным образом обнуляется (начало окна сдвигается), а remaining
+// возвращается к limit.
+export async function checkDailyLimit(
   supabaseAdmin: DbClient,
   userId: string,
   feature: string,
   limit: number,
-): Promise<boolean> {
+): Promise<{ over: boolean; used: number; remaining: number }> {
   const todayStart = new Date();
   todayStart.setHours(0, 0, 0, 0);
   const { count } = await supabaseAdmin
@@ -65,7 +133,8 @@ export async function isOverDailyLimit(
     .eq("user_id", userId)
     .eq("feature", feature)
     .gte("created_at", todayStart.toISOString());
-  return (count ?? 0) >= limit;
+  const used = count ?? 0;
+  return { over: used >= limit, used, remaining: Math.max(0, limit - used) };
 }
 
 // ─── Cache ────────────────────────────────────────────────────────────────────
@@ -102,18 +171,20 @@ export async function saveToCache(
 }
 
 // ─── LLM call ─────────────────────────────────────────────────────────────────
-// Единственное место, где известны провайдер и форма его API (сейчас — Qwen /
-// DashScope, OpenAI-совместимый режим). Вызывающий код работает с провайдер-
-// независимыми messages/tools и получает нормализованный { text, toolInput }.
-// Смена провайдера в будущем = переписать тело этого файла, не трогая вызовы.
+// Единственное место, где известны провайдер и форма его API (сейчас —
+// OpenRouter, единая точка входа к моделям разных вендоров через OpenAI-
+// совместимый формат). Вызывающий код работает с провайдер-независимыми
+// messages/tools и получает нормализованный { text, toolInput }. Смена
+// провайдера ИЛИ модели в будущем = переписать/переконфигурировать только
+// этот файл, не трогая ai-coach/ai-chef/ai-meal-plan.
 //
-// Кэширование у DashScope двухуровневое:
-//  - Implicit cache — автоматическая, без единой строчки кода: повторяющийся
-//    префикс запроса (system + история диалога) кэшируется сам, если он не
-//    короче ~256 токенов. Это и есть основной выигрыш для ai-coach — каждое
-//    следующее сообщение в диалоге переотправляет всю историю целиком.
-//  - Explicit cache — опциональная, через cache_control (см. cacheSystem ниже),
-//    но требует ≥1024 токенов на промпт и поддерживается не всеми моделями.
+// Кэширование зависит от того, какая модель стоит за MODEL/VISION_MODEL:
+// OpenRouter прозрачно проксирует prompt caching конкретного провайдера.
+// Anthropic/Vertex/Azure/AWS кэшируют автоматически по любому запросу;
+// OpenAI/DeepSeek/Gemini 2.5 — тоже автоматически (implicit); Alibaba (Qwen)
+// требует явной пометки через cache_control на конкретном сообщении — это
+// и делает cacheSystem ниже. Порог для Qwen — от ~1024 токенов на блок,
+// ниже порога маркер просто не даёт эффекта, без ошибки.
 export type LLMContentBlock =
   | { type: "text"; text: string }
   | { type: "image"; mediaType: string; data: string }; // data: base64 без префикса
@@ -134,10 +205,10 @@ export interface LLMCallOptions {
   maxTokens:    number;
   system?:      string;
   tools?:       LLMTool[];
-  // Explicit Context Cache DashScope: помечает system-промпт для кэширования
-  // (cache_control: ephemeral). Работает только если промпт ≥1024 токенов —
-  // ниже порога API молча игнорирует маркер, ошибки не будет.
+  // Помечает system-промпт cache_control: ephemeral для провайдеров с явным
+  // кэшированием (сейчас — Qwen через OpenRouter). Игнорируется остальными.
   cacheSystem?: boolean;
+  temperature?: number;
 }
 
 export interface LLMResult {
@@ -189,6 +260,15 @@ function toProviderTools(tools: LLMTool[]): unknown[] {
   }));
 }
 
+// Supabase Edge Functions обрывают воркер по жёсткому wall-clock лимиту
+// платформы — если OpenRouter завис/тормозит дольше этого лимита, вся
+// функция убивается ДО отправки ответа, и клиент получает не JSON-ошибку,
+// а голый разрыв соединения ("Failed to send a request to the Edge
+// Function" / "stream was reset"). Обрываем сами запрос к OpenRouter с
+// запасом раньше платформенного лимита, чтобы всегда успеть вернуть чистый
+// { error } клиенту.
+const UPSTREAM_TIMEOUT_MS = 90_000;
+
 export async function callLLM(
   opts: LLMCallOptions,
   logTag = "callLLM",
@@ -197,26 +277,41 @@ export async function callLLM(
 
   const payload: Record<string, unknown> = {
     model,
-    max_tokens: opts.maxTokens,
-    messages:   toProviderMessages(opts.system, opts.messages, opts.cacheSystem),
+    max_tokens:  opts.maxTokens,
+    temperature: opts.temperature ?? DEFAULT_TEMPERATURE,
+    messages:    toProviderMessages(opts.system, opts.messages, opts.cacheSystem),
   };
   if (opts.tools?.length) {
     payload.tools       = toProviderTools(opts.tools);
     payload.tool_choice = "auto";
   }
 
-  const res = await fetch(`${QWEN_BASE_URL}/chat/completions`, {
-    method: "POST",
-    headers: {
-      "Authorization": `Bearer ${QWEN_API_KEY}`,
-      "Content-Type":  "application/json",
-    },
-    body: JSON.stringify(payload),
-  });
+  const timeoutController = new AbortController();
+  const timeoutId = setTimeout(() => timeoutController.abort(), UPSTREAM_TIMEOUT_MS);
+
+  let res: Response;
+  try {
+    res = await fetch(`${OPENROUTER_BASE_URL}/chat/completions`, {
+      method: "POST",
+      headers: {
+        "Authorization":  `Bearer ${OPENROUTER_API_KEY}`,
+        "Content-Type":   "application/json",
+        "HTTP-Referer":   SITE_URL,
+        "X-OpenRouter-Title": SITE_NAME,
+      },
+      body: JSON.stringify(payload),
+      signal: timeoutController.signal,
+    });
+  } catch (e: any) {
+    console.error(`[${logTag}] OpenRouter fetch failed:`, e?.name === "AbortError" ? "timeout" : e);
+    return { data: null, error: "AI service error" };
+  } finally {
+    clearTimeout(timeoutId);
+  }
 
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
-    console.error(`[${logTag}] Qwen API error ${res.status}:`, (err as any)?.error?.message ?? (err as any)?.message);
+    console.error(`[${logTag}] OpenRouter API error ${res.status}:`, (err as any)?.error?.message ?? (err as any)?.message);
     return { data: null, error: "AI service error" };
   }
 
@@ -236,6 +331,138 @@ export async function callLLM(
     },
     error: null,
   };
+}
+
+// ─── LLM stream ───────────────────────────────────────────────────────────────
+// Только для текстовых (без tools/image) запросов с прогрессивным выводом —
+// сейчас это только ai-coach. Нормализует OpenRouter'овский OpenAI-формат SSE
+// (`data: {"choices":[{"delta":{"content":"..."}}]}`, терминатор
+// `data: [DONE]`) в минимальный провайдер-независимый формат:
+// `data: {"delta":"..."}\n\n` ... `data: {"done":true}\n\n` /
+// `data: {"error":"..."}\n\n`. Это сохраняет то же свойство архитектуры, что
+// и callLLM — смена провайдера = правки только в этом файле.
+//
+// ВАЖНО: сам запрос к OpenRouter выполняется ВНУТРИ ReadableStream.start(), а
+// не до его создания. Раньше fetch к OpenRouter ждали снаружи стрима — пока
+// модель не пришлёт хотя бы заголовки ответа, клиент не получал от нашей
+// функции вообще ни одного байта, и это самое "тихое" окно (иногда десятки
+// секунд — время до первого токена у модели) рвалось платформенным гейтвеем
+// ("stream was reset: CANCEL") ещё до того, как heartbeat внутри стрима
+// успевал хоть раз сработать. Теперь heartbeat стартует с t=0.
+export async function streamLLM(
+  opts: LLMCallOptions,
+  // ok=false — стрим оборвался (сетевая ошибка/таймаут ИЛИ клиент
+  // отключился/отменил запрос до завершения) — вызывающий код не должен
+  // списывать дневной лимит и сохранять пустой/обрезанный ответ за такой вызов.
+  onDone: (fullText: string, ok: boolean) => void,
+  logTag = "streamLLM",
+): Promise<{ stream: ReadableStream<Uint8Array> }> {
+  const model = hasImage(opts.messages) ? VISION_MODEL : MODEL;
+
+  const payload: Record<string, unknown> = {
+    model,
+    max_tokens:  opts.maxTokens,
+    temperature: opts.temperature ?? DEFAULT_TEMPERATURE,
+    messages:    toProviderMessages(opts.system, opts.messages, opts.cacheSystem),
+    stream:      true,
+  };
+
+  const encoder = new TextEncoder();
+  const decoder = new TextDecoder();
+  let fullText  = "";
+  let ok        = true;
+  let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
+
+  const readable = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      let lastChunkAt = Date.now();
+      const heartbeat = setInterval(() => {
+        if (Date.now() - lastChunkAt >= HEARTBEAT_MS) {
+          try { controller.enqueue(encoder.encode(": ping\n\n")); } catch { /* уже закрыт */ }
+        }
+      }, HEARTBEAT_MS);
+
+      const timeoutController = new AbortController();
+      const timeoutId = setTimeout(() => timeoutController.abort(), UPSTREAM_TIMEOUT_MS);
+
+      try {
+        let res: Response;
+        try {
+          res = await fetch(`${OPENROUTER_BASE_URL}/chat/completions`, {
+            method: "POST",
+            headers: {
+              "Authorization":  `Bearer ${OPENROUTER_API_KEY}`,
+              "Content-Type":   "application/json",
+              "HTTP-Referer":   SITE_URL,
+              "X-OpenRouter-Title": SITE_NAME,
+            },
+            body: JSON.stringify(payload),
+            signal: timeoutController.signal,
+          });
+        } catch (e: any) {
+          ok = false;
+          console.error(`[${logTag}] OpenRouter fetch failed:`, e?.name === "AbortError" ? "timeout" : e);
+          controller.enqueue(encoder.encode(`data: ${JSON.stringify({ error: "AI service error" })}\n\n`));
+          return;
+        }
+
+        if (!res.ok || !res.body) {
+          ok = false;
+          const err = await res.json().catch(() => ({}));
+          console.error(`[${logTag}] OpenRouter API error ${res.status}:`, (err as any)?.error?.message ?? (err as any)?.message);
+          controller.enqueue(encoder.encode(`data: ${JSON.stringify({ error: "AI service error" })}\n\n`));
+          return;
+        }
+
+        reader = res.body.getReader();
+        let buffer = "";
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          lastChunkAt = Date.now();
+
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split("\n");
+          buffer = lines.pop() ?? "";
+
+          for (const line of lines) {
+            const trimmed = line.trim();
+            if (!trimmed.startsWith("data:")) continue;
+            const data = trimmed.slice(5).trim();
+            if (data === "[DONE]") continue;
+
+            try {
+              const parsed = JSON.parse(data);
+              const delta: string | undefined = parsed?.choices?.[0]?.delta?.content;
+              if (delta) {
+                fullText += delta;
+                controller.enqueue(encoder.encode(`data: ${JSON.stringify({ delta })}\n\n`));
+              }
+            } catch {
+              // неполный/не-JSON фрагмент — игнорируем
+            }
+          }
+        }
+        controller.enqueue(encoder.encode(`data: ${JSON.stringify({ done: true })}\n\n`));
+      } catch (e) {
+        ok = false;
+        console.error(`[${logTag}] stream read error:`, e);
+      } finally {
+        clearTimeout(timeoutId);
+        clearInterval(heartbeat);
+        controller.close();
+        onDone(fullText, ok);
+      }
+    },
+    cancel() {
+      // Клиент отключился/отменил запрос до завершения стрима — не списываем лимит.
+      ok = false;
+      reader?.cancel().catch(() => {});
+    },
+  });
+
+  return { stream: readable };
 }
 
 // ─── Usage logging ────────────────────────────────────────────────────────────

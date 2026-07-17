@@ -20,7 +20,7 @@ export default function PrivacyScreen() {
     },
     {
       title: "3. Где хранятся данные",
-      body: `Данные хранятся на серверах Supabase (supabase.com). AI-запросы обрабатываются Anthropic (anthropic.com) — только текст запроса, без привязки к вашему аккаунту. Оба сервиса соответствуют стандартам GDPR.`,
+      body: `Данные хранятся на серверах Supabase (supabase.com). AI-запросы (Тренер, Шеф, план питания) обрабатываются через OpenRouter (openrouter.com) — только текст/фото запроса, без привязки к вашему аккаунту. Поиск продуктов питания по штрихкоду выполняется через открытую базу Open Food Facts (openfoodfacts.org) — передаётся только штрихкод/название продукта, без личных данных. Все сервисы соответствуют стандартам GDPR.`,
     },
     {
       title: "4. Здоровье и биометрические данные",
@@ -57,7 +57,7 @@ export default function PrivacyScreen() {
     },
     {
       title: "3. Data Storage",
-      body: `Data is stored on Supabase servers (supabase.com). AI requests are processed by Anthropic (anthropic.com) — only the request text, without linking to your account. Both services are GDPR compliant.`,
+      body: `Data is stored on Supabase servers (supabase.com). AI requests (Coach, Chef, meal plan) are processed via OpenRouter (openrouter.com) — only the request text/photo, without linking to your account. Barcode food lookups use the open Open Food Facts database (openfoodfacts.org) — only the barcode/product name is sent, no personal data. All services are GDPR compliant.`,
     },
     {
       title: "4. Health & Biometric Data",
@@ -99,7 +99,7 @@ export default function PrivacyScreen() {
         {ru ? "Политика конфиденциальности" : "Privacy Policy"}
       </Text>
       <Text style={{ color: S.muted, fontSize: 13, marginBottom: 24 }}>
-        {APP_NAME} · {ru ? "Последнее обновление: июнь 2026" : "Last updated: June 2026"}
+        {APP_NAME} · {ru ? "Последнее обновление: июль 2026" : "Last updated: July 2026"}
       </Text>
 
       {sections.map((s, i) => (

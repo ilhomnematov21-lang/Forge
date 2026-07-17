@@ -12,12 +12,26 @@ import { Barbell } from "phosphor-react-native";
 import { supabase } from "../../lib/supabase";
 import { useSettings } from "../../lib/settings-context";
 import { getSavedAccounts, saveAccount, removeAccount } from "../../lib/saved-accounts";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const schema = z.object({
   email:    z.string().email("Введите корректный email"),
   password: z.string().min(6, "Минимум 6 символов"),
 });
 type FormData = z.infer<typeof schema>;
+
+// Клиентская блокировка — это трение против автоматического подбора, а не
+// замена серверной защиты. Переживает перезапуск приложения (хранится в
+// AsyncStorage) и увеличивается с каждой новой блокировкой: 30с → 2мин → 5мин → 15мин.
+const FAIL_COUNT_KEY    = "login_fail_count";
+const COOLDOWN_KEY      = "login_cooldown_until";
+const LOCKOUT_STAGE_KEY = "login_lockout_stage";
+const LOCKOUT_DURATIONS_MS = [30_000, 2 * 60_000, 5 * 60_000, 15 * 60_000];
+
+function fmtCooldown(ms: number): string {
+  const secs = Math.ceil(ms / 1000);
+  return secs < 60 ? `${secs} сек.` : `${Math.ceil(secs / 60)} мин.`;
+}
 
 export default function LoginScreen() {
   const { colors: S } = useSettings();
@@ -34,6 +48,14 @@ export default function LoginScreen() {
 
   useEffect(() => {
     getSavedAccounts().then(setSavedAccounts);
+    (async () => {
+      const [fc, cu] = await Promise.all([
+        AsyncStorage.getItem(FAIL_COUNT_KEY),
+        AsyncStorage.getItem(COOLDOWN_KEY),
+      ]);
+      if (fc) setFailCount(parseInt(fc, 10) || 0);
+      if (cu) setCooldownUntil(parseInt(cu, 10) || 0);
+    })();
   }, []);
 
   function pickAccount(email: string) {
@@ -49,8 +71,7 @@ export default function LoginScreen() {
   async function onSubmit(data: FormData) {
     const now = Date.now();
     if (cooldownUntil > now) {
-      const secs = Math.ceil((cooldownUntil - now) / 1000);
-      Alert.alert("Слишком много попыток", `Подождите ${secs} сек. перед следующей попыткой`);
+      Alert.alert("Слишком много попыток", `Подождите ${fmtCooldown(cooldownUntil - now)} перед следующей попыткой`);
       return;
     }
     setLoading(true);
@@ -62,15 +83,27 @@ export default function LoginScreen() {
     if (error) {
       const next = failCount + 1;
       if (next >= 5) {
+        const stageRaw = await AsyncStorage.getItem(LOCKOUT_STAGE_KEY);
+        const stage = stageRaw ? parseInt(stageRaw, 10) || 0 : 0;
+        const duration = LOCKOUT_DURATIONS_MS[Math.min(stage, LOCKOUT_DURATIONS_MS.length - 1)];
+        const until = Date.now() + duration;
+
         setFailCount(0);
-        setCooldownUntil(Date.now() + 30_000);
-        Alert.alert("Слишком много попыток", "Вход заблокирован на 30 секунд");
+        setCooldownUntil(until);
+        await AsyncStorage.multiSet([
+          [FAIL_COUNT_KEY, "0"],
+          [COOLDOWN_KEY, String(until)],
+          [LOCKOUT_STAGE_KEY, String(stage + 1)],
+        ]);
+        Alert.alert("Слишком много попыток", `Вход заблокирован на ${fmtCooldown(duration)}`);
       } else {
         setFailCount(next);
+        await AsyncStorage.setItem(FAIL_COUNT_KEY, String(next));
         Alert.alert("Ошибка входа", error.message);
       }
     } else {
       setFailCount(0);
+      await AsyncStorage.multiRemove([FAIL_COUNT_KEY, COOLDOWN_KEY, LOCKOUT_STAGE_KEY]);
       await saveAccount(data.email);
     }
   }

@@ -14,6 +14,7 @@ import { useSettings } from "../../lib/settings-context";
 import { useProgressData } from "../../hooks/use-progress-data";
 import { useBodyMeasurements, type BodyMeasurementRow } from "../../hooks/use-body-measurements";
 import type { BodyLog, Workout } from "../../types/database";
+import { displayWorkoutTitle } from "../../lib/workout-title";
 
 type Period = "7d" | "30d" | "90d";
 const PERIODS: Period[] = ["7d", "30d", "90d"];
@@ -671,7 +672,7 @@ export default function ProgressScreen() {
                       </View>
                       <View>
                         <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 14, color: S.text }}>
-                          {w.title || (ru ? "Тренировка" : "Workout")}
+                          {displayWorkoutTitle(w.title, w.started_at, ru)}
                         </Text>
                         <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 11, color: S.muted, marginTop: 2 }}>
                           {fmtDate(w.started_at)}

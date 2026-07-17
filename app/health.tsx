@@ -1,14 +1,16 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import {
   View, Text, ScrollView, TouchableOpacity,
   ActivityIndicator, Platform, Modal,
-  TextInput, KeyboardAvoidingView,
+  TextInput, KeyboardAvoidingView, AppState,
 } from "react-native";
 import { Alert } from "../components/ForgeAlert";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Stack, useFocusEffect } from "expo-router";
 import { Footprints, Heartbeat, Moon, ArrowsClockwise, Broadcast } from "phosphor-react-native";
 import { useSettings } from "../lib/settings-context";
 import { supabase } from "../lib/supabase";
+import { syncHealthData, autoSyncHealth } from "../lib/health-sync";
 
 function MetricIcon({ type, color, size = 26 }: { type: string; color: string; size?: number }) {
   const props = { size, color, weight: "light" as const };
@@ -19,19 +21,6 @@ function MetricIcon({ type, color, size = 26 }: { type: string; color: string; s
     default:            return <Heartbeat  {...props} />;
   }
 }
-
-// Ленивый импорт нативных модулей — работают только в dev build, не в Expo Go
-let Pedometer:     any = null;
-let HealthConnect: any = null;
-let AppleHealthKit: any = null;
-try { Pedometer = require("expo-sensors").Pedometer; } catch {}
-try {
-  if (Platform.OS === "android") {
-    HealthConnect = require("react-native-health-connect");
-  } else if (Platform.OS === "ios") {
-    AppleHealthKit = require("react-native-health").default;
-  }
-} catch {}
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 type MetricType = "steps" | "sleep_hours" | "heart_rate";
@@ -58,117 +47,18 @@ function todayISO() {
 }
 function nowISO() { return new Date().toISOString(); }
 
-async function fetchHealthConnect(): Promise<Partial<TodayData>> {
-  if (!HealthConnect) return {};
-  try {
-    // getSdkStatus() is safe even when Health Connect is not installed.
-    // requestPermission() without this check throws ActivityNotFoundException
-    // natively on Android 12/13 if Health Connect app isn't present — crashing the app.
-    if (typeof HealthConnect.getSdkStatus === "function") {
-      const status = await HealthConnect.getSdkStatus();
-      // SdkAvailabilityStatus.SDK_AVAILABLE = 1
-      if (status !== 1) {
-        Alert.alert("HC Debug", `getSdkStatus = ${status} (ожидается 1 = доступно)`);
-        return {};
-      }
-    }
-
-    const initialized = await HealthConnect.initialize();
-    if (!initialized) {
-      Alert.alert("HC Debug", "initialize() вернул false");
-      return {};
-    }
-
-    const permResult = await HealthConnect.requestPermission([
-      { accessType: "read", recordType: "Steps" },
-      { accessType: "read", recordType: "HeartRate" },
-      { accessType: "read", recordType: "SleepSession" },
-    ]);
-    Alert.alert("HC Debug", `requestPermission: ${JSON.stringify(permResult ?? "undefined")}`);
-
-    const start = todayISO();
-    const end   = nowISO();
-
-    const [stepsRes, hrRes, sleepRes] = await Promise.allSettled([
-      HealthConnect.readRecords("Steps",        { timeRangeFilter: { operator: "between", startTime: start, endTime: end } }),
-      HealthConnect.readRecords("HeartRate",    { timeRangeFilter: { operator: "between", startTime: start, endTime: end } }),
-      HealthConnect.readRecords("SleepSession", { timeRangeFilter: { operator: "between", startTime: start, endTime: end } }),
-    ]);
-
-    const steps = stepsRes.status === "fulfilled"
-      ? (stepsRes.value.records as any[]).reduce((s: number, r: any) => s + (r.count ?? 0), 0)
-      : null;
-
-    const hrRecords = hrRes.status === "fulfilled" ? (hrRes.value.records as any[]) : [];
-    const heartRate = hrRecords.length > 0
-      ? Math.round(hrRecords[hrRecords.length - 1].samples?.[0]?.beatsPerMinute ?? 0) || null
-      : null;
-
-    const sleepRecords = sleepRes.status === "fulfilled" ? (sleepRes.value.records as any[]) : [];
-    const sleep = sleepRecords.length > 0
-      ? (() => {
-          const last = sleepRecords[sleepRecords.length - 1];
-          const ms = new Date(last.endTime).getTime() - new Date(last.startTime).getTime();
-          return Math.round(ms / 3600000 * 10) / 10;
-        })()
-      : null;
-
-    return { steps: steps || null, heartRate, sleep, stepSource: "health_connect" };
-  } catch (e) {
-    throw e; // let syncHealth show the real error
-  }
-}
-
-async function fetchAppleHealth(): Promise<Partial<TodayData>> {
-  if (!AppleHealthKit) return {};
-  return new Promise((resolve) => {
-    const perms = {
-      permissions: {
-        read:  ["StepCount", "HeartRate", "SleepAnalysis"],
-        write: [],
-      },
-    };
-    AppleHealthKit.initHealthKit(perms, (err: any) => {
-      if (err) { resolve({}); return; }
-
-      const opts = { date: new Date().toISOString() };
-      AppleHealthKit.getStepCount(opts, (e: any, r: any) => {
-        const steps = e ? null : Math.round(r?.value ?? 0) || null;
-        AppleHealthKit.getHeartRateSamples(
-          { startDate: todayISO(), endDate: nowISO(), limit: 5 },
-          (e2: any, samples: any[]) => {
-            const heartRate = e2 || !samples?.length ? null : Math.round(samples[samples.length - 1]?.value ?? 0) || null;
-            resolve({ steps, heartRate, stepSource: "healthkit" });
-          },
-        );
-      });
-    });
-  });
-}
-
-async function fetchPedometer(): Promise<{ steps: number | null; stepSource: string }> {
-  try {
-    const available = await Pedometer.isAvailableAsync();
-    if (!available) return { steps: null, stepSource: "manual" };
-    const start = new Date(); start.setHours(0, 0, 0, 0);
-    const result = await Pedometer.getStepCountAsync(start, new Date());
-    return { steps: result.steps || null, stepSource: "pedometer" };
-  } catch {
-    return { steps: null, stepSource: "manual" };
-  }
-}
-
 // ─── Main screen ─────────────────────────────────────────────────────────────
 export default function HealthScreen() {
   const { colors: S, lang } = useSettings();
   const ru = lang === "ru";
 
-  const [data,       setData]       = useState<TodayData>({ steps: null, sleep: null, heartRate: null, stepSource: "manual" });
-  const [loading,    setLoading]    = useState(true);
-  const [syncing,    setSyncing]    = useState(false);
-  const [editType,   setEditType]   = useState<MetricType | null>(null);
-  const [editValue,  setEditValue]  = useState("");
-  const [history,    setHistory]    = useState<HealthLog[]>([]);
+  const [data,             setData]             = useState<TodayData>({ steps: null, sleep: null, heartRate: null, stepSource: "manual" });
+  const [loading,          setLoading]          = useState(true);
+  const [syncing,          setSyncing]          = useState(false);
+  const [editType,         setEditType]         = useState<MetricType | null>(null);
+  const [editValue,        setEditValue]        = useState("");
+  const [history,          setHistory]          = useState<HealthLog[]>([]);
+  const [showConnectModal, setShowConnectModal] = useState(false);
 
   async function loadFromDB() {
     try {
@@ -200,39 +90,14 @@ export default function HealthScreen() {
   async function syncHealth(silent = false) {
     setSyncing(true);
     try {
-      let fetched: Partial<TodayData> = {};
+      const fetched = await syncHealthData(true);
 
-      if (Platform.OS === "android" && HealthConnect) {
-        fetched = await fetchHealthConnect();
-      } else if (Platform.OS === "ios" && AppleHealthKit) {
-        fetched = await fetchAppleHealth();
-      } else {
-        fetched = await fetchPedometer();
-      }
-
-      if (!fetched.steps && !fetched.heartRate && !fetched.sleep) {
-        // Fallback to pedometer
-        const ped = await fetchPedometer();
-        if (ped.steps) fetched = { ...fetched, ...ped };
-      }
-
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
-      const source = fetched.stepSource ?? "pedometer";
-      const inserts: any[] = [];
-
-      if (fetched.steps)     inserts.push({ user_id: user.id, type: "steps",       value: fetched.steps,     source,    logged_at: nowISO() });
-      if (fetched.heartRate) inserts.push({ user_id: user.id, type: "heart_rate",  value: fetched.heartRate, source,    logged_at: nowISO() });
-      if (fetched.sleep)     inserts.push({ user_id: user.id, type: "sleep_hours", value: fetched.sleep,     source,    logged_at: nowISO() });
-
-      if (inserts.length > 0) {
-        await (supabase as any).from("health_logs").insert(inserts);
+      if (fetched) {
         setData(prev => ({
           steps:      fetched.steps      ?? prev.steps,
           heartRate:  fetched.heartRate  ?? prev.heartRate,
           sleep:      fetched.sleep      ?? prev.sleep,
-          stepSource: source,
+          stepSource: fetched.stepSource ?? prev.stepSource,
         }));
         if (!silent) Alert.alert(ru ? "Синхронизировано ✓" : "Synced ✓", ru ? "Данные обновлены" : "Data updated");
       } else {
@@ -275,10 +140,35 @@ export default function HealthScreen() {
     setEditValue("");
   }
 
+  useEffect(() => {
+    AsyncStorage.getItem("health_permission_asked").then((v) => {
+      if (!v) setShowConnectModal(true);
+    });
+  }, []);
+
+  async function handleConnect() {
+    await AsyncStorage.setItem("health_permission_asked", "1");
+    setShowConnectModal(false);
+    await syncHealth(false);
+  }
+
   useFocusEffect(useCallback(() => {
     setLoading(true);
     loadFromDB().catch(() => {}).finally(() => setLoading(false));
+    // Тихая автосинхронизация — подтягивает свежие данные с устройства без
+    // похода в настройки, если раньше уже было успешное подключение
+    autoSyncHealth().then((synced) => { if (synced) loadFromDB().catch(() => {}); });
   }, []));
+
+  // Автосинхронизация при возврате приложения на передний план
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") {
+        autoSyncHealth().then((synced) => { if (synced) loadFromDB().catch(() => {}); });
+      }
+    });
+    return () => sub.remove();
+  }, []);
 
   const METRICS = [
     {
@@ -317,7 +207,7 @@ export default function HealthScreen() {
     : "Pedometer";
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: S.bg }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: S.bg }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
       <Stack.Screen options={{
         title:            ru ? "Здоровье" : "Health",
         headerShown:      true,
@@ -433,11 +323,79 @@ export default function HealthScreen() {
         )}
       </ScrollView>
 
+      {/* ── Connect Health permission modal ── */}
+      <Modal visible={showConnectModal} transparent animationType="slide" onRequestClose={() => setShowConnectModal(false)}>
+        <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.72)", justifyContent: "flex-end" }}>
+          <View style={{ backgroundColor: S.card, borderTopLeftRadius: 32, borderTopRightRadius: 32, borderTopWidth: 1, borderColor: S.border, padding: 28, paddingBottom: 44 }}>
+            <View style={{ width: 36, height: 4, backgroundColor: S.border, borderRadius: 2, alignSelf: "center", marginBottom: 24 }} />
+
+            {/* Icon + title */}
+            <View style={{ alignItems: "center", marginBottom: 22 }}>
+              <View style={{ width: 68, height: 68, borderRadius: 22, backgroundColor: S.green + "22", borderWidth: 1, borderColor: S.green + "44", alignItems: "center", justifyContent: "center", marginBottom: 14 }}>
+                <Heartbeat size={34} color={S.green} weight="light" />
+              </View>
+              <Text style={{ fontFamily: "Newsreader_400Regular", fontSize: 22, color: S.text, textAlign: "center", marginBottom: 8 }}>
+                {Platform.OS === "ios"
+                  ? (ru ? "Подключить Apple Health" : "Connect Apple Health")
+                  : (ru ? "Подключить Health Connect" : "Connect Health Connect")}
+              </Text>
+              <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 13, color: S.muted, textAlign: "center", lineHeight: 20, maxWidth: 300 }}>
+                {ru
+                  ? "Forge будет читать данные о здоровье, чтобы автоматически отслеживать твою активность"
+                  : "Forge will read health data to automatically track your activity"}
+              </Text>
+            </View>
+
+            {/* Data list */}
+            <View style={{ backgroundColor: S.card2, borderRadius: 18, borderWidth: 1, borderColor: S.border, overflow: "hidden", marginBottom: 22 }}>
+              {[
+                { icon: <Footprints size={20} color={S.green} weight="light" />, color: S.green, label: ru ? "Шаги" : "Steps", desc: ru ? "Ежедневное количество шагов" : "Daily step count" },
+                { icon: <Heartbeat  size={20} color={S.red}   weight="light" />, color: S.red,   label: ru ? "Пульс" : "Heart Rate", desc: ru ? "Частота сердечного ритма" : "Heart rate measurements" },
+                { icon: <Moon       size={20} color={S.blue}  weight="light" />, color: S.blue,  label: ru ? "Сон"   : "Sleep", desc: ru ? "Продолжительность сна" : "Sleep duration" },
+              ].map((item, i) => (
+                <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: i < 2 ? 1 : 0, borderColor: S.border }}>
+                  <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: item.color + "18", alignItems: "center", justifyContent: "center" }}>
+                    {item.icon}
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 14, color: S.text }}>{item.label}</Text>
+                    <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: S.muted, marginTop: 2 }}>{item.desc}</Text>
+                  </View>
+                  <Text style={{ color: S.green, fontSize: 16 }}>✓</Text>
+                </View>
+              ))}
+            </View>
+
+            {/* Buttons */}
+            <TouchableOpacity
+              onPress={handleConnect}
+              disabled={syncing}
+              style={{ backgroundColor: "#C7A86C", borderRadius: 16, height: 52, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8 }}
+            >
+              {syncing
+                ? <ActivityIndicator size="small" color="#0D3A35" />
+                : <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 16, color: "#0D3A35" }}>
+                    {ru ? "Подключить" : "Connect"}
+                  </Text>}
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              onPress={async () => { await AsyncStorage.setItem("health_permission_asked", "1"); setShowConnectModal(false); }}
+              style={{ alignItems: "center", marginTop: 14, paddingVertical: 6 }}
+            >
+              <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 13, color: S.muted }}>
+                {ru ? "Не сейчас" : "Not now"}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
       {/* Manual entry modal */}
       <Modal visible={!!editType} transparent animationType="slide" onRequestClose={() => setEditType(null)}>
         <TouchableOpacity style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "flex-end" }} activeOpacity={1} onPress={() => setEditType(null)}>
           <TouchableOpacity activeOpacity={1}>
-            <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
+            <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"}>
               <View style={{ backgroundColor: S.card, borderTopLeftRadius: 28, borderTopRightRadius: 28, borderTopWidth: 1, borderColor: S.border, padding: 24, paddingBottom: 40 }}>
                 <View style={{ width: 36, height: 4, backgroundColor: S.border, borderRadius: 2, alignSelf: "center", marginBottom: 20 }} />
                 <Text style={{ color: S.text, fontSize: 18, fontWeight: "800", marginBottom: 6 }}>

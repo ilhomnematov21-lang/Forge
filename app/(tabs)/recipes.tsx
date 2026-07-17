@@ -1,15 +1,27 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   View, Text, ScrollView, TouchableOpacity,
   TextInput, Image, ActivityIndicator,
 } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Alert } from "../../components/ForgeAlert";
+import { GeneratingOverlay } from "../../components/GeneratingOverlay";
 import * as ImagePicker from "expo-image-picker";
 import * as FileSystem from "expo-file-system/legacy";
-import { Camera, Images, Sparkle, Clock, ForkKnife } from "phosphor-react-native";
+import { router } from "expo-router";
+import { Camera, Images, Sparkle, Clock, ForkKnife, Microphone, Copy, Check, PlusCircle } from "phosphor-react-native";
+import * as Clipboard from "expo-clipboard";
 import { useSettings } from "../../lib/settings-context";
 import { supabase } from "../../lib/supabase";
+import { edgeErrorBody, isTransientInvokeError } from "../../lib/edge-error";
 import { track } from "../../lib/track";
+import { mealLabel } from "../../lib/meal-label";
+import { useAiRemaining } from "../../hooks/use-ai-remaining";
+import { useVoiceInput } from "../../hooks/use-voice-input";
+
+const MEAL_TYPES = ["breakfast", "lunch", "dinner", "snack"] as const;
+
+const DAILY_LIMIT = 10;
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 interface NutritionInfo { calories: number; protein: number; fat: number; carbs: number; }
@@ -20,9 +32,31 @@ interface Recipe {
 }
 interface AIResult { detected_ingredients?: string[]; recipes: Recipe[]; }
 
-async function callAIChef(body: { mode: "photo" | "text"; imageBase64?: string; ingredients?: string }): Promise<AIResult> {
-  const { data, error } = await supabase.functions.invoke("ai-chef", { body });
-  if (error) throw new Error(error.message);
+// Последний результат переживает уход с экрана (смена вкладки, переход на
+// add-food и обратно) — без этого он терялся, т.к. жил только в useState.
+const LAST_RESULT_KEY = "ai_chef_last_result";
+
+interface StoredChefResult { mode: "photo" | "text"; ingredients: string; result: AIResult; }
+
+// Защита от испорченного ответа: если Content-Type у edge-функции по какой-то
+// причине не application/json, supabase-js вернёт сырую JSON-строку вместо
+// объекта — без распаковки она роняет рендер при первом же обращении к
+// вложенным полям (result.recipes и т.д.)
+function parseIfString<T>(v: T | string): T {
+  return typeof v === "string" ? (JSON.parse(v) as T) : v;
+}
+
+async function callAIChef(body: { mode: "photo" | "text"; imageBase64?: string; ingredients?: string; lang?: string }): Promise<AIResult> {
+  let { data, error } = await supabase.functions.invoke("ai-chef", { body });
+  if (isTransientInvokeError(error)) {
+    ({ data, error } = await supabase.functions.invoke("ai-chef", { body }));
+  }
+  if (error) {
+    const errBody = await edgeErrorBody(error);
+    if (errBody?.error === "Daily limit reached") throw new Error(`LIMIT:${errBody.limit}`);
+    throw new Error(errBody?.error ?? error.message);
+  }
+  data = parseIfString(data);
   if (data?.error) {
     if (data.error === "Daily limit reached") throw new Error(`LIMIT:${data.limit}`);
     throw new Error(data.error);
@@ -51,11 +85,53 @@ function MacroBadge({ label, value, unit, color, S }: { label: string; value: nu
   );
 }
 
+function addRecipeToMeal(recipe: Recipe, ru: boolean) {
+  const n = recipe.nutrition_per_serving;
+  const product = {
+    name:          recipe.name,
+    calories_100g: Math.round(n.calories),
+    protein_100g:  n.protein,
+    fat_100g:      n.fat,
+    carbs_100g:    n.carbs,
+  };
+  Alert.alert(
+    ru ? "В какой приём пищи?" : "Add to which meal?",
+    undefined,
+    [
+      ...MEAL_TYPES.map((mt) => ({
+        text: mealLabel(mt, ru ? "ru" : "en"),
+        onPress: () => router.push({ pathname: "/nutrition/add-food", params: { meal_type: mt, product: JSON.stringify(product) } }),
+      })),
+      { text: ru ? "Отмена" : "Cancel", style: "cancel" as const },
+    ],
+  );
+}
+
+function recipeToText(recipe: Recipe, ru: boolean): string {
+  const lines = [
+    recipe.name,
+    "",
+    ru ? "Ингредиенты:" : "Ingredients:",
+    ...recipe.ingredients.map(i => `- ${i}`),
+    "",
+    ru ? "Приготовление:" : "Instructions:",
+    ...recipe.steps.map((s, i) => `${i + 1}. ${s}`),
+  ];
+  return lines.join("\n");
+}
+
 // ─── Recipe card ──────────────────────────────────────────────────────────────
 function RecipeCard({ recipe, S, lang }: { recipe: Recipe; S: any; lang: "ru" | "en" }) {
   const ru = lang === "ru";
   const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
   const n = recipe.nutrition_per_serving;
+
+  async function copyRecipe() {
+    await Clipboard.setStringAsync(recipeToText(recipe, ru));
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  }
 
   return (
     <View style={{ backgroundColor: S.card, borderRadius: 20, borderWidth: 1, borderColor: S.border, marginBottom: 12, overflow: "hidden", shadowColor: "#000", shadowOffset: { width: 0, height: 10 }, shadowOpacity: 0.18, shadowRadius: 26, elevation: 4 }}>
@@ -75,6 +151,16 @@ function RecipeCard({ recipe, S, lang }: { recipe: Recipe; S: any; lang: "ru" | 
             </Text>
           </View>
         </View>
+        <TouchableOpacity onPress={() => addRecipeToMeal(recipe, ru)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+          <PlusCircle size={19} color={S.accent} weight="light" />
+        </TouchableOpacity>
+        <TouchableOpacity onPress={copyRecipe} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+          {copied ? (
+            <Check size={16} color={S.accent} weight="bold" />
+          ) : (
+            <Copy size={16} color={S.muted} weight="light" />
+          )}
+        </TouchableOpacity>
         <Text style={{ color: S.muted, fontSize: 16 }}>{open ? "▲" : "▼"}</Text>
       </TouchableOpacity>
 
@@ -127,6 +213,23 @@ export default function RecipesScreen() {
   const [ingredients, setIngredients] = useState("");
   const [loading,     setLoading]     = useState(false);
   const [result,      setResult]      = useState<AIResult | null>(null);
+  const { remaining, refresh: refreshRemaining } = useAiRemaining("ai-chef", DAILY_LIMIT);
+
+  useEffect(() => {
+    AsyncStorage.getItem(LAST_RESULT_KEY).then((raw) => {
+      if (!raw) return;
+      try {
+        const stored: StoredChefResult = JSON.parse(raw);
+        setMode(stored.mode);
+        setIngredients(stored.ingredients);
+        setResult(stored.result);
+      } catch { /* повреждённые данные — игнорируем */ }
+    });
+  }, []);
+
+  const { listening, toggle: toggleVoice } = useVoiceInput(lang, (text) => {
+    setIngredients(prev => (prev.trim() ? `${prev.trim()} ${text}` : text));
+  });
 
   async function pickImage(source: "camera" | "gallery") {
     if (source === "camera") {
@@ -149,13 +252,15 @@ export default function RecipesScreen() {
       if (mode === "photo") {
         if (!imageUri) return;
         const b64 = await imageUriToBase64(imageUri);
-        res = await callAIChef({ mode: "photo", imageBase64: b64 });
+        res = await callAIChef({ mode: "photo", imageBase64: b64, lang });
       } else {
         if (!ingredients.trim()) return;
-        res = await callAIChef({ mode: "text", ingredients: ingredients.trim() });
+        res = await callAIChef({ mode: "text", ingredients: ingredients.trim(), lang });
       }
       setResult(res);
       track("ai_chef_used", { mode });
+      refreshRemaining();
+      AsyncStorage.setItem(LAST_RESULT_KEY, JSON.stringify({ mode, ingredients, result: res } as StoredChefResult)).catch(() => {});
     } catch (e: any) {
       const msg: string = e?.message ?? String(e);
       if (msg.startsWith("LIMIT:")) {
@@ -170,6 +275,8 @@ export default function RecipesScreen() {
   const canAnalyze = mode === "photo" ? !!imageUri : !!ingredients.trim();
 
   return (
+    <>
+    <GeneratingOverlay visible={loading} />
     <ScrollView
       style={{ flex: 1, backgroundColor: S.bg }}
       contentContainerStyle={{ paddingTop: 58, paddingBottom: 48, paddingHorizontal: 22 }}
@@ -234,9 +341,22 @@ export default function RecipesScreen() {
       {/* ── Text mode ── */}
       {mode === "text" && (
         <View style={{ backgroundColor: S.card, borderRadius: 20, borderWidth: 1, borderColor: S.border, padding: 18, gap: 12 }}>
-          <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 14, color: S.text }}>
-            {ru ? "Какие продукты есть?" : "What ingredients do you have?"}
-          </Text>
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+            <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 14, color: S.text }}>
+              {ru ? "Какие продукты есть?" : "What ingredients do you have?"}
+            </Text>
+            <TouchableOpacity
+              onPress={toggleVoice}
+              style={{
+                width: 34, height: 34, borderRadius: 17,
+                backgroundColor: listening ? "#C7A86C" : S.card2,
+                alignItems: "center", justifyContent: "center",
+                borderWidth: listening ? 0 : 1, borderColor: S.border,
+              }}
+            >
+              <Microphone size={16} color={listening ? "#0D3A35" : S.muted} weight={listening ? "fill" : "light"} />
+            </TouchableOpacity>
+          </View>
           <TextInput
             style={{ backgroundColor: S.card2, borderWidth: 1, borderColor: S.border, borderRadius: 13, padding: 14, fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: S.text, minHeight: 110, textAlignVertical: "top" }}
             multiline
@@ -289,6 +409,11 @@ export default function RecipesScreen() {
           ))}
         </View>
       )}
+
+      <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 11, color: S.muted, textAlign: "center", marginTop: 20 }}>
+        {ru ? `Осталось запросов сегодня: ${remaining} из ${DAILY_LIMIT}` : `Requests left today: ${remaining} of ${DAILY_LIMIT}`}
+      </Text>
     </ScrollView>
+    </>
   );
 }

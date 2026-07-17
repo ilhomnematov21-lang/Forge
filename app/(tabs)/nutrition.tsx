@@ -83,16 +83,18 @@ function CalendarModal({ selected, onSelect, onClose, S, lang }: {
 
 // ─── Macro column ──────────────────────────────────────────────────────────────
 function MacroColumn({ label, value, goal, barColor }: { label: string; value: number; goal: number; barColor: string }) {
-  const { colors: S } = useSettings();
+  const { colors: S, lang } = useSettings();
+  const ru = lang === "ru";
+  const unit = ru ? "г" : "g";
   const pct = goal > 0 ? Math.min(value / goal, 1) * 100 : 0;
   return (
     <View style={{ flex: 1 }}>
       <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 11, letterSpacing: 0.4, color: S.textSub }}>{label}</Text>
-      <Text style={{ fontFamily: "Newsreader_400Regular", fontSize: 19, color: S.text, marginTop: 5, fontVariant: ["tabular-nums"] }}>{value}g</Text>
+      <Text style={{ fontFamily: "Newsreader_400Regular", fontSize: 19, color: S.text, marginTop: 5, fontVariant: ["tabular-nums"] }}>{value}{unit}</Text>
       <View style={{ height: 4, borderRadius: 4, backgroundColor: S.border, overflow: "hidden", marginTop: 8 }}>
         <View style={{ height: 4, borderRadius: 4, width: `${pct}%`, backgroundColor: barColor }} />
       </View>
-      {goal > 0 && <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 10, color: S.muted, marginTop: 6 }}>of {goal}g</Text>}
+      {goal > 0 && <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 10, color: S.muted, marginTop: 6 }}>{ru ? `из ${goal}${unit}` : `of ${goal}${unit}`}</Text>}
     </View>
   );
 }
@@ -306,13 +308,13 @@ export default function NutritionScreen() {
                 </Text>
                 <Text style={{ fontFamily: "Newsreader_400Regular", fontSize: 32, lineHeight: 34, color: S.text, marginTop: 7, fontVariant: ["tabular-nums"] }} numberOfLines={1}>
                   {fmt(consumed)}
-                  <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: S.muted }}>{" "}/ {fmt(goal)} kcal</Text>
+                  <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: S.muted }}>{" "}/ {fmt(goal)} {ru ? "ккал" : "kcal"}</Text>
                 </Text>
               </View>
               <View style={{ alignItems: "flex-end" }}>
                 <Text style={{ fontFamily: "Newsreader_400Regular", fontSize: 20, color: S.accent, fontVariant: ["tabular-nums"] }}>{fmt(remaining)}</Text>
                 <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 9, letterSpacing: 1.4, textTransform: "uppercase", color: S.muted }}>
-                  kcal {ru ? "осталось" : "left"}
+                  {ru ? "ккал осталось" : "kcal left"}
                 </Text>
               </View>
             </View>
@@ -407,7 +409,7 @@ export default function NutritionScreen() {
                   </View>
                 </View>
                 <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 13, color: S.muted, fontVariant: ["tabular-nums"] }}>
-                  {mealCals > 0 ? `${mealCals} kcal` : ""}
+                  {mealCals > 0 ? `${mealCals} ${ru ? "ккал" : "kcal"}` : ""}
                 </Text>
               </View>
 
@@ -425,7 +427,7 @@ export default function NutritionScreen() {
                           </Text>
                         </View>
                         <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 14, color: S.textSub, fontVariant: ["tabular-nums"] }}>
-                          {log.calories}<Text style={{ fontSize: 10, color: S.muted }}> kcal</Text>
+                          {log.calories}<Text style={{ fontSize: 10, color: S.muted }}> {ru ? "ккал" : "kcal"}</Text>
                         </Text>
                       </View>
                     </SwipeableRow>

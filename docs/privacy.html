@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Forge — Политика конфиденциальности / Privacy Policy</title>
+<style>
+  :root { color-scheme: dark light; }
+  body {
+    margin: 0; padding: 0;
+    background: #0D3A35; color: #E9EBE4;
+    font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 32px 20px 80px; }
+  h1 { font-size: 24px; font-weight: 800; margin: 0 0 4px; }
+  .meta { color: #B1B7AB; font-size: 13px; margin-bottom: 24px; }
+  h2 { font-size: 16px; font-weight: 700; margin: 28px 0 8px; color: #E9EBE4; }
+  p { font-size: 14px; line-height: 1.6; color: #B1B7AB; white-space: pre-line; margin: 0; }
+  .lang-switch { margin-bottom: 24px; }
+  .lang-switch button {
+    background: #123F3A; color: #E9EBE4; border: 1px solid rgba(177,183,171,0.2);
+    border-radius: 10px; padding: 8px 16px; font-size: 13px; cursor: pointer; margin-right: 8px;
+  }
+  .lang-switch button.active { background: #C7A86C; color: #0D3A35; font-weight: 700; border-color: #C7A86C; }
+  a { color: #C7A86C; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="lang-switch">
+    <button id="btn-ru" class="active" onclick="setLang('ru')">Русский</button>
+    <button id="btn-en" onclick="setLang('en')">English</button>
+  </div>
+
+  <div id="content-ru">
+    <h1>Политика конфиденциальности</h1>
+    <div class="meta">Forge · Последнее обновление: июль 2026</div>
+
+    <h2>1. Какие данные мы собираем</h2>
+    <p>• Аккаунт: email-адрес и зашифрованный пароль
+• Профиль: имя, возраст, рост, вес, цель
+• Тренировки: упражнения, подходы, веса, длительность, заметки
+• Питание: приёмы пищи, продукты, калории, макронутриенты
+• Здоровье: шаги, сон, пульс (из Health Connect / Apple Health)
+• Прогресс-фото: фотографии загружаемые вами
+• AI чаты: сообщения в AI Тренере и AI Шефе</p>
+
+    <h2>2. Зачем мы собираем данные</h2>
+    <p>Все данные используются исключительно для предоставления функций приложения Forge: отслеживание тренировок, питания, здоровья и персонализированных AI-рекомендаций. Мы не продаём ваши данные третьим лицам.</p>
+
+    <h2>3. Где хранятся данные</h2>
+    <p>Данные хранятся на серверах Supabase (supabase.com). AI-запросы (Тренер, Шеф, план питания) обрабатываются через OpenRouter (openrouter.com) — только текст/фото запроса, без привязки к вашему аккаунту. Поиск продуктов питания по штрихкоду выполняется через открытую базу Open Food Facts (openfoodfacts.org) — передаётся только штрихкод/название продукта, без личных данных. Все сервисы соответствуют стандартам GDPR.</p>
+
+    <h2>4. Здоровье и биометрические данные</h2>
+    <p>Данные о шагах, сне и пульсе считываются с разрешения пользователя из Google Health Connect (Android) или Apple Health (iOS). Эти данные хранятся в вашем аккаунте Forge и не передаются третьим лицам.</p>
+
+    <h2>5. Ваши права</h2>
+    <p>• Доступ: вы можете просмотреть все свои данные в приложении
+• Исправление: редактируйте профиль в любое время
+• Удаление: удалите аккаунт в Профиле → «Удалить аккаунт» — все данные будут удалены безвозвратно
+• Экспорт: выгрузите данные в PDF через раздел «Экспорт»</p>
+
+    <h2>6. Безопасность</h2>
+    <p>Все данные передаются по HTTPS. Пароли не хранятся в открытом виде. Токены аутентификации хранятся в защищённом хранилище устройства (Keychain / Keystore). Доступ к данным разграничен на уровне базы данных (Row Level Security).</p>
+
+    <h2>7. Дети</h2>
+    <p>Приложение не предназначено для лиц младше 16 лет. Мы не собираем намеренно данные детей.</p>
+
+    <h2>8. Изменения политики</h2>
+    <p>Мы можем обновлять эту политику. Об изменениях уведомим в приложении. Продолжение использования после изменений означает согласие с новой версией.</p>
+
+    <h2>9. Контакт</h2>
+    <p>По вопросам конфиденциальности: ilhomnematov21@gmail.com</p>
+  </div>
+
+  <div id="content-en" style="display:none">
+    <h1>Privacy Policy</h1>
+    <div class="meta">Forge · Last updated: July 2026</div>
+
+    <h2>1. Data We Collect</h2>
+    <p>• Account: email address and encrypted password
+• Profile: name, age, height, weight, goal
+• Workouts: exercises, sets, weights, duration, notes
+• Nutrition: meals, foods, calories, macronutrients
+• Health: steps, sleep, heart rate (from Health Connect / Apple Health)
+• Progress photos: photos you upload
+• AI chats: messages in AI Coach and AI Chef</p>
+
+    <h2>2. Why We Collect Data</h2>
+    <p>All data is used solely to provide Forge app features: tracking workouts, nutrition, health, and personalized AI recommendations. We do not sell your data to third parties.</p>
+
+    <h2>3. Data Storage</h2>
+    <p>Data is stored on Supabase servers (supabase.com). AI requests (Coach, Chef, meal plan) are processed via OpenRouter (openrouter.com) — only the request text/photo, without linking to your account. Barcode food lookups use the open Open Food Facts database (openfoodfacts.org) — only the barcode/product name is sent, no personal data. All services are GDPR compliant.</p>
+
+    <h2>4. Health & Biometric Data</h2>
+    <p>Steps, sleep, and heart rate data are read with your permission from Google Health Connect (Android) or Apple Health (iOS). This data is stored in your Forge account and is not shared with third parties.</p>
+
+    <h2>5. Your Rights</h2>
+    <p>• Access: view all your data in the app
+• Correction: edit your profile at any time
+• Deletion: delete your account in Profile → "Delete Account" — all data will be permanently removed
+• Export: export data as PDF via the Export section</p>
+
+    <h2>6. Security</h2>
+    <p>All data is transmitted over HTTPS. Passwords are not stored in plain text. Auth tokens are stored in device secure storage (Keychain / Keystore). Data access is restricted at the database level (Row Level Security).</p>
+
+    <h2>7. Children</h2>
+    <p>The app is not intended for persons under 16 years of age. We do not knowingly collect data from children.</p>
+
+    <h2>8. Policy Changes</h2>
+    <p>We may update this policy. We will notify you of changes within the app. Continued use after changes constitutes acceptance of the new version.</p>
+
+    <h2>9. Contact</h2>
+    <p>For privacy questions: ilhomnematov21@gmail.com</p>
+  </div>
+</div>
+<script>
+  function setLang(l) {
+    document.getElementById('content-ru').style.display = l === 'ru' ? 'block' : 'none';
+    document.getElementById('content-en').style.display = l === 'en' ? 'block' : 'none';
+    document.getElementById('btn-ru').classList.toggle('active', l === 'ru');
+    document.getElementById('btn-en').classList.toggle('active', l === 'en');
+  }
+</script>
+</body>
+</html>

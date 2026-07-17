@@ -3,6 +3,7 @@ import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator } from "rea
 import { Alert } from "../../components/ForgeAlert";
 import { router, Stack, useFocusEffect } from "expo-router";
 import { Trash, Barbell } from "phosphor-react-native";
+import { displayWorkoutTitle } from "../../lib/workout-title";
 import { supabase } from "../../lib/supabase";
 import { useSettings } from "../../lib/settings-context";
 import { getExerciseByName } from "../../lib/exercise-data";
@@ -216,12 +217,12 @@ export default function WorkoutHistoryScreen() {
                       {/* Основная строка */}
                       <View style={{ padding: 16, flexDirection: "row", alignItems: "center", gap: 14 }}>
                         <View style={{ width: 44, height: 44, borderRadius: 16, backgroundColor: S.accent + "18", alignItems: "center", justifyContent: "center" }}>
-                          <Text style={{ fontSize: 22 }}>🏋️</Text>
+                          <Barbell size={22} color={S.accent} weight="light" />
                         </View>
 
                         <View style={{ flex: 1 }}>
                           <Text style={{ color: S.text, fontWeight: "700", fontSize: 15 }} numberOfLines={1}>
-                            {w.title ?? (lang === "ru" ? "Тренировка" : "Workout")}
+                            {displayWorkoutTitle(w.title, w.started_at, lang === "ru")}
                           </Text>
                           <Text style={{ color: S.muted, fontSize: 12, marginTop: 2 }}>
                             {fmtTime(w.started_at)} · {exCount > 0 ? `${exCount} ${lang === "ru" ? "упр." : "ex."}` : "—"}

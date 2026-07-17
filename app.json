@@ -43,11 +43,19 @@
         "expo-build-properties",
         {
           "android": {
-            "minSdkVersion": 26
+            "minSdkVersion": 26,
+            "newArchEnabled": false
           }
         }
       ],
-      "expo-font"
+      "expo-font",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Нужен доступ к микрофону для голосового ввода",
+          "speechRecognitionPermission": "Нужен доступ к распознаванию речи для голосового ввода"
+        }
+      ]
     ],
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -75,8 +83,9 @@
         "backgroundColor": "#0D3A35"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.ilkhom1111.sportai",
-      "versionCode": 3
+      "package": "com.ilkhom1111.forge",
+      "versionCode": 3,
+      "allowBackup": false
     },
     "web": {
       "favicon": "./assets/favicon.png"

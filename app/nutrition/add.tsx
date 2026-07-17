@@ -5,7 +5,7 @@ import {
 } from "react-native";
 import { Alert } from "../../components/ForgeAlert";
 import { router, useLocalSearchParams, Stack } from "expo-router";
-import { MagnifyingGlass, X, Barcode, PencilSimple, CaretRight } from "phosphor-react-native";
+import { MagnifyingGlass, X, Barcode, PencilSimple, CaretRight, CalendarCheck } from "phosphor-react-native";
 import { supabase } from "../../lib/supabase";
 import { useSettings } from "../../lib/settings-context";
 import { FOOD_DATABASE, CATEGORIES, searchLocal, getDisplayName, getDisplayCategory, type FoodItem } from "../../lib/food-database";
@@ -233,6 +233,101 @@ function SearchTab({ mealType }: { mealType: string }) {
   );
 }
 
+// ─── Meal-plan picker tab ───────────────────────────────────────────────────────
+type PlanMeal = { type: string; name: string; nutrition: { calories: number; protein: number; fat: number; carbs: number } };
+type PlanDay  = { day_name: string; meals: PlanMeal[] };
+type PlanRowLite = { id: string; label: string; plan: { plan: PlanDay[] } };
+
+function MealPlanTab({ mealType }: { mealType: string }) {
+  const { colors: S, lang } = useSettings();
+  const [rows,    setRows]    = useState<PlanRowLite[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    (async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) { setLoading(false); return; }
+      const { data } = await (supabase as any)
+        .from("meal_plans")
+        .select("id, label, plan")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: true });
+      setRows((data ?? []) as PlanRowLite[]);
+      setLoading(false);
+    })();
+  }, []);
+
+  function openMeal(meal: PlanMeal) {
+    const product: Product = {
+      name:          meal.name,
+      calories_100g: Math.round(meal.nutrition.calories),
+      protein_100g:  meal.nutrition.protein,
+      fat_100g:      meal.nutrition.fat,
+      carbs_100g:    meal.nutrition.carbs,
+    };
+    router.push({ pathname: "/nutrition/add-food", params: { meal_type: mealType, product: JSON.stringify(product) } });
+  }
+
+  if (loading) {
+    return <View style={{ paddingTop: 60, alignItems: "center" }}><ActivityIndicator color={S.accent} /></View>;
+  }
+
+  const groups = rows
+    .map((row) => ({
+      label: row.label,
+      days: (row.plan?.plan ?? [])
+        .map((day) => ({ day_name: day.day_name, meals: day.meals.filter((m) => m.type === mealType) }))
+        .filter((day) => day.meals.length > 0),
+    }))
+    .filter((g) => g.days.length > 0);
+
+  if (groups.length === 0) {
+    return (
+      <View style={{ paddingTop: 60, paddingHorizontal: 32, alignItems: "center" }}>
+        <CalendarCheck size={40} color={S.muted} weight="light" />
+        <Text style={{ fontFamily: "Newsreader_400Regular_Italic", fontSize: 14, color: S.muted, textAlign: "center", marginTop: 12 }}>
+          {lang === "ru" ? "Нет сохранённых меню с этим приёмом пищи. Составь меню на неделю в разделе AI Chef." : "No saved plans with this meal type yet. Generate a weekly plan first."}
+        </Text>
+      </View>
+    );
+  }
+
+  return (
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 80 }} keyboardShouldPersistTaps="handled">
+      {groups.map((g, gi) => (
+        <View key={gi} style={{ marginBottom: 16 }}>
+          <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 10, letterSpacing: 1.8, textTransform: "uppercase", color: S.accent, marginBottom: 8 }}>
+            {g.label}
+          </Text>
+          {g.days.map((day, di) => (
+            <View key={di} style={{ marginBottom: 10 }}>
+              <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 11, color: S.muted, marginBottom: 6 }}>
+                {day.day_name}
+              </Text>
+              {day.meals.map((meal, mi) => (
+                <FoodRow
+                  key={mi}
+                  item={{
+                    name:          meal.name,
+                    calories_100g: Math.round(meal.nutrition.calories),
+                    protein_100g:  meal.nutrition.protein,
+                    fat_100g:      meal.nutrition.fat,
+                    carbs_100g:    meal.nutrition.carbs,
+                  }}
+                  onPress={() => openMeal(meal)}
+                  badge="🍽️"
+                  S={S}
+                  lang={lang}
+                />
+              ))}
+            </View>
+          ))}
+        </View>
+      ))}
+    </ScrollView>
+  );
+}
+
 // ─── Manual tab ───────────────────────────────────────────────────────────────
 function ManualTab({ mealType }: { mealType: string }) {
   const { colors: S, lang } = useSettings();
@@ -369,10 +464,11 @@ function ManualTab({ mealType }: { mealType: string }) {
 export default function AddScreen() {
   const { meal_type } = useLocalSearchParams<{ meal_type: string }>();
   const { colors: S, lang } = useSettings();
-  const [tab, setTab] = useState<"search" | "manual">("search");
+  const [tab, setTab] = useState<"search" | "plan" | "manual">("search");
 
   const tabs = [
     { key: "search" as const, label: lang === "ru" ? "Поиск" : "Search",   icon: <MagnifyingGlass size={15} color={tab === "search" ? "#0D3A35" : S.muted} weight="light" /> },
+    { key: "plan"   as const, label: lang === "ru" ? "Меню"  : "Plan",     icon: <CalendarCheck   size={15} color={tab === "plan"   ? "#0D3A35" : S.muted} weight="light" /> },
     { key: "manual" as const, label: lang === "ru" ? "Вручную" : "Manual", icon: <PencilSimple    size={15} color={tab === "manual" ? "#0D3A35" : S.muted} weight="light" /> },
   ];
 
@@ -404,6 +500,7 @@ export default function AddScreen() {
       </View>
 
       {/* Barcode scan button */}
+      {tab !== "plan" && (
       <TouchableOpacity
         style={{ flexDirection: "row", alignItems: "center", gap: 12, marginHorizontal: 16, marginTop: 12, backgroundColor: S.card, borderRadius: 16, borderWidth: 1, borderColor: S.border, paddingHorizontal: 16, paddingVertical: 13 }}
         onPress={() => router.push({ pathname: "/nutrition/scan", params: { meal_type } })}
@@ -417,9 +514,12 @@ export default function AddScreen() {
         </Text>
         <CaretRight size={15} color={S.muted} weight="light" />
       </TouchableOpacity>
+      )}
 
       {tab === "search"
         ? <SearchTab mealType={meal_type ?? "snack"} />
+        : tab === "plan"
+        ? <MealPlanTab mealType={meal_type ?? "snack"} />
         : <ManualTab mealType={meal_type ?? "snack"} />
       }
     </KeyboardAvoidingView>

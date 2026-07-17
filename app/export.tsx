@@ -11,6 +11,7 @@ try { Sharing = require("expo-sharing");  } catch {}
 import { ForkKnife, Barbell, FileText, type Icon } from "phosphor-react-native";
 import { useSettings } from "../lib/settings-context";
 import { supabase } from "../lib/supabase";
+import { displayWorkoutTitle } from "../lib/workout-title";
 
 type PhosphorIcon = Icon;
 
@@ -23,8 +24,17 @@ const RANGES = [
 
 type RangeKey = (typeof RANGES)[number]["key"];
 
-function fmt(iso: string) {
-  return new Date(iso).toLocaleDateString("ru-RU", { day: "2-digit", month: "2-digit", year: "numeric" });
+function fmt(iso: string, ru: boolean) {
+  return new Date(iso).toLocaleDateString(ru ? "ru-RU" : "en-US", { day: "2-digit", month: "2-digit", year: "numeric" });
+}
+
+function escapeHtml(value: unknown): string {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
 function nutritionHtml(rows: any[], period: string, ru: boolean): string {
@@ -37,9 +47,9 @@ function nutritionHtml(rows: any[], period: string, ru: boolean): string {
 
   const rowsHtml = rows.map((r, i) => `
     <tr style="background:${i % 2 === 0 ? "#f9f9f9" : "#fff"}">
-      <td>${fmt(r.logged_at)}</td>
-      <td>${mealMap[r.meal_type] ?? r.meal_type}</td>
-      <td style="font-weight:600">${r.food_name ?? "—"}</td>
+      <td>${fmt(r.logged_at, ru)}</td>
+      <td>${escapeHtml(mealMap[r.meal_type] ?? r.meal_type)}</td>
+      <td style="font-weight:600">${escapeHtml(r.food_name ?? "—")}</td>
       <td style="text-align:center">${r.amount_g ?? "—"}</td>
       <td style="text-align:center;font-weight:700;color:#e67e22">${r.calories ?? 0}</td>
       <td style="text-align:center;color:#2980b9">${r.protein_g ?? 0}</td>
@@ -69,10 +79,10 @@ function workoutsHtml(rows: any[], period: string, ru: boolean): string {
 
   const rowsHtml = rows.map((r, i) => `
     <tr style="background:${i % 2 === 0 ? "#f9f9f9" : "#fff"}">
-      <td>${fmt(r.started_at)}</td>
-      <td style="font-weight:600">${r.title ?? (ru ? "Тренировка" : "Workout")}</td>
+      <td>${fmt(r.started_at, ru)}</td>
+      <td style="font-weight:600">${escapeHtml(displayWorkoutTitle(r.title, r.started_at, ru))}</td>
       <td style="text-align:center;font-weight:700;color:#C8F03C">${r.duration_seconds ? Math.round(r.duration_seconds / 60) : "—"}</td>
-      <td style="color:#666;font-size:12px">${r.notes ?? ""}</td>
+      <td style="color:#666;font-size:12px">${escapeHtml(r.notes ?? "")}</td>
     </tr>`).join("");
 
   const totalMin = rows.reduce((s, r) => s + (r.duration_seconds ? Math.round(r.duration_seconds / 60) : 0), 0);
@@ -269,9 +279,12 @@ export default function ExportScreen() {
       }} />
 
       <View style={{ paddingHorizontal: 24, paddingTop: 32, paddingBottom: 24 }}>
-        <Text style={{ color: S.text, fontSize: 26, fontWeight: "800" }}>
-          {ru ? "Экспорт данных 📄" : "Export Data 📄"}
-        </Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <Text style={{ color: S.text, fontSize: 26, fontWeight: "800" }}>
+            {ru ? "Экспорт данных" : "Export Data"}
+          </Text>
+          <FileText size={24} color={S.accent} weight="light" />
+        </View>
         <Text style={{ color: S.muted, fontSize: 14, marginTop: 6, lineHeight: 20 }}>
           {ru
             ? "Выгрузи историю в PDF —\nоткрой, распечатай или отправь"

@@ -1,5 +1,4 @@
 import "react-native-get-random-values";
-import "../global.css";
 import { useEffect, useState } from "react";
 import { track } from "../lib/track";
 import { View, Text, ActivityIndicator, Platform } from "react-native";
@@ -29,6 +28,7 @@ import {
 import { supabase } from "../lib/supabase";
 import { SettingsProvider } from "../lib/settings-context";
 import { ForgeAlertRoot } from "../components/ForgeAlert";
+import { ErrorBoundary } from "../components/ErrorBoundary";
 import type { FinishWorkoutVars } from "../hooks/use-workouts";
 import type { Session } from "@supabase/supabase-js";
 
@@ -97,6 +97,14 @@ if (Platform.OS !== "web") {
 }
 
 export default function RootLayout() {
+  return (
+    <ErrorBoundary>
+      <RootLayoutInner />
+    </ErrorBoundary>
+  );
+}
+
+function RootLayoutInner() {
   const [fontsLoaded] = useFonts({
     Newsreader_400Regular,
     Newsreader_400Regular_Italic,
