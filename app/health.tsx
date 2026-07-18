@@ -149,6 +149,14 @@ export default function HealthScreen() {
   async function handleConnect() {
     await AsyncStorage.setItem("health_permission_asked", "1");
     setShowConnectModal(false);
+
+    // 152-ФЗ ст. 10: данные о здоровье — специальная категория, фиксируем
+    // отдельное согласие независимо от общего consent_at при регистрации.
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) {
+      await (supabase as any).from("profiles").update({ health_consent_at: new Date().toISOString() }).eq("id", user.id);
+    }
+
     await syncHealth(false);
   }
 
@@ -341,8 +349,8 @@ export default function HealthScreen() {
               </Text>
               <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 13, color: S.muted, textAlign: "center", lineHeight: 20, maxWidth: 300 }}>
                 {ru
-                  ? "Forge будет читать данные о здоровье, чтобы автоматически отслеживать твою активность"
-                  : "Forge will read health data to automatically track your activity"}
+                  ? "Forge будет читать шаги, пульс и сон, чтобы автоматически отслеживать твою активность. Эти данные относятся к специальной категории персональных данных. Согласны?"
+                  : "Forge will read your steps, heart rate and sleep to automatically track your activity. This data belongs to a special category of personal data. Do you agree?"}
               </Text>
             </View>
 

@@ -20,7 +20,7 @@ export default function PrivacyScreen() {
     },
     {
       title: "3. Где хранятся данные",
-      body: `Данные хранятся на серверах Supabase (supabase.com). AI-запросы (Тренер, Шеф, план питания) обрабатываются через OpenRouter (openrouter.com) — только текст/фото запроса, без привязки к вашему аккаунту. Поиск продуктов питания по штрихкоду выполняется через открытую базу Open Food Facts (openfoodfacts.org) — передаётся только штрихкод/название продукта, без личных данных. Все сервисы соответствуют стандартам GDPR.`,
+      body: `Данные хранятся на серверах Supabase (supabase.com). AI-запросы обрабатываются по цепочке субобработчиков: OpenRouter (OpenRouter Inc., США) принимает запрос и маршрутизирует его модели Qwen (Alibaba Cloud, Китай), которая формирует ответ. В зависимости от функции передаётся: текст переписки с AI Тренером, текст рецепта в AI Шефе или фотография еды (в режиме распознавания по фото), текст плана питания. Передача выполняется без привязки к вашему имени или email — только текст/фото запроса и идентификатор сессии. Поиск продуктов питания по штрихкоду выполняется через открытую базу Open Food Facts (openfoodfacts.org) — передаётся только штрихкод/название продукта, без личных данных.`,
     },
     {
       title: "4. Здоровье и биометрические данные",
@@ -57,7 +57,7 @@ export default function PrivacyScreen() {
     },
     {
       title: "3. Data Storage",
-      body: `Data is stored on Supabase servers (supabase.com). AI requests (Coach, Chef, meal plan) are processed via OpenRouter (openrouter.com) — only the request text/photo, without linking to your account. Barcode food lookups use the open Open Food Facts database (openfoodfacts.org) — only the barcode/product name is sent, no personal data. All services are GDPR compliant.`,
+      body: `Data is stored on Supabase servers (supabase.com). AI requests are processed through a subprocessor chain: OpenRouter (OpenRouter Inc., USA) receives the request and routes it to the Qwen model (Alibaba Cloud, China), which generates the response. Depending on the feature, this includes: AI Coach chat text, AI Chef recipe text, a photo of food (in photo-recognition mode), or meal plan text. Transfers are not linked to your name or email — only the request text/photo and a session identifier are sent. Barcode food lookups use the open Open Food Facts database (openfoodfacts.org) — only the barcode/product name is sent, no personal data.`,
     },
     {
       title: "4. Health & Biometric Data",

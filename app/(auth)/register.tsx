@@ -5,7 +5,7 @@ import {
 } from "react-native";
 import { Alert } from "../../components/ForgeAlert";
 import { Link, router, useLocalSearchParams } from "expo-router";
-import { ArrowLeft } from "phosphor-react-native";
+import { ArrowLeft, Check } from "phosphor-react-native";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -13,11 +13,18 @@ import { supabase } from "../../lib/supabase";
 import { useSettings } from "../../lib/settings-context";
 import type { Goal, ActivityLevel } from "../../types/database";
 
+const MIN_AGE = 16;
+
 const schema = z.object({
   name:            z.string().min(2, "Введите имя"),
   email:           z.string().email("Введите корректный email"),
+  age:             z.string().refine((v) => {
+                     const n = parseInt(v, 10);
+                     return Number.isFinite(n) && n >= MIN_AGE && n <= 100;
+                   }, `Возраст должен быть от ${MIN_AGE} до 100 лет`),
   password:        z.string().min(6, "Минимум 6 символов"),
   confirmPassword: z.string(),
+  consent:         z.boolean().refine(v => v === true, "Нужно принять условия"),
 }).refine(d => d.password === d.confirmPassword, {
   message: "Пароли не совпадают",
   path: ["confirmPassword"],
@@ -27,6 +34,7 @@ type FormData = z.infer<typeof schema>;
 const FIELDS = [
   { name: "name" as const,            label: "Имя",              placeholder: "Иван",            secure: false, keyboard: "default" as const },
   { name: "email" as const,           label: "Email",            placeholder: "you@example.com", secure: false, keyboard: "email-address" as const },
+  { name: "age" as const,             label: "Возраст",          placeholder: "25",              secure: false, keyboard: "number-pad" as const },
   { name: "password" as const,        label: "Пароль",           placeholder: "••••••••",        secure: true,  keyboard: "default" as const },
   { name: "confirmPassword" as const, label: "Повторите пароль", placeholder: "••••••••",        secure: true,  keyboard: "default" as const },
 ];
@@ -52,23 +60,36 @@ export default function RegisterScreen() {
 
   const hasPlan = !!(params.goal && params.calories);
 
-  const { control, handleSubmit, formState: { errors } } = useForm<FormData>({
+  const { control, handleSubmit, watch, formState: { errors } } = useForm<FormData>({
     resolver: zodResolver(schema),
     defaultValues: {
       name:            params.prefilledName ?? "",
       email:           "",
+      age:             params.age ?? "",
       password:        "",
       confirmPassword: "",
+      consent:         false,
     },
   });
+  const consentChecked = watch("consent");
 
   async function onSubmit(data: FormData) {
     setLoading(true);
     try {
+      const consentAt = new Date().toISOString();
+      const age = parseInt(data.age, 10);
+
       const { data: authData, error } = await supabase.auth.signUp({
         email: data.email,
         password: data.password,
-        options: { data: { name: data.name }, emailRedirectTo: "forge://auth/confirm" },
+        options: {
+          // handle_new_user() в БД читает эти поля из raw_user_meta_data и
+          // создаёт строку profiles сразу при insert в auth.users — это
+          // подстраховка для случая, когда требуется подтверждение email
+          // и клиентский upsert ниже (при session) не выполняется.
+          data: { name: data.name, age, consent_at: consentAt },
+          emailRedirectTo: "forge://auth/confirm",
+        },
       });
 
       if (error) {
@@ -83,13 +104,14 @@ export default function RegisterScreen() {
         const upsertData: Record<string, unknown> = {
           id:                   session.user.id,
           name:                 data.name,
+          age,
+          consent_at:           consentAt,
           onboarding_completed: hasPlan,
         };
 
         if (hasPlan) {
           upsertData.goal             = params.goal as Goal;
           upsertData.gender           = (params.gender ?? "other") as "male" | "female" | "other";
-          upsertData.age              = parseInt(params.age ?? "25", 10);
           upsertData.height_cm        = parseInt(params.height ?? "170", 10);
           upsertData.weight_kg        = parseFloat(params.weight ?? "70");
           upsertData.activity_level   = params.activity as ActivityLevel;
@@ -179,14 +201,49 @@ export default function RegisterScreen() {
               );
             })}
 
+            {/* Согласие на обработку персональных данных — ст. 9 152-ФЗ */}
+            <Controller
+              control={control}
+              name="consent"
+              render={({ field: { onChange, value } }) => (
+                <TouchableOpacity
+                  onPress={() => onChange(!value)}
+                  activeOpacity={0.8}
+                  style={{ flexDirection: "row", alignItems: "flex-start", gap: 10, marginTop: 4 }}
+                >
+                  <View style={{
+                    width: 22, height: 22, borderRadius: 6, marginTop: 1,
+                    borderWidth: 1.5, borderColor: value ? "#C7A86C" : S.border,
+                    backgroundColor: value ? "#C7A86C" : "transparent",
+                    alignItems: "center", justifyContent: "center",
+                  }}>
+                    {value && <Check size={14} color="#0D3A35" weight="bold" />}
+                  </View>
+                  <Text style={{ color: S.textSub, fontSize: 13, lineHeight: 19, flex: 1 }}>
+                    Я согласен с{" "}
+                    <Text style={{ color: S.accent, fontWeight: "700" }} onPress={() => router.push("/privacy")}>
+                      политикой конфиденциальности
+                    </Text>
+                    {" "}и{" "}
+                    <Text style={{ color: S.accent, fontWeight: "700" }} onPress={() => router.push("/terms")}>
+                      условиями использования
+                    </Text>
+                  </Text>
+                </TouchableOpacity>
+              )}
+            />
+            {errors.consent && (
+              <Text style={{ color: S.red, fontSize: 12, marginTop: -8 }}>{errors.consent.message}</Text>
+            )}
+
             <TouchableOpacity
-              style={{ backgroundColor: "#C7A86C", borderRadius: 16, paddingVertical: 16, alignItems: "center", marginTop: 8 }}
+              style={{ backgroundColor: consentChecked ? "#C7A86C" : S.card2, borderRadius: 16, paddingVertical: 16, alignItems: "center", marginTop: 8 }}
               onPress={handleSubmit(onSubmit)}
-              disabled={loading}
+              disabled={loading || !consentChecked}
             >
               {loading
                 ? <ActivityIndicator color="#0D3A35" />
-                : <Text style={{ color: "#0D3A35", fontWeight: "800", fontSize: 17 }}>Создать аккаунт</Text>
+                : <Text style={{ color: consentChecked ? "#0D3A35" : S.muted, fontWeight: "800", fontSize: 17 }}>Создать аккаунт</Text>
               }
             </TouchableOpacity>
           </View>

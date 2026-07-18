@@ -47,6 +47,8 @@ export interface Profile {
   daily_carbs_goal: number | null;
   daily_fat_goal: number | null;
   onboarding_completed: boolean;
+  consent_at: string | null;
+  health_consent_at: string | null;
   created_at: string;
 }
 
