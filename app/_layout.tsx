@@ -170,6 +170,12 @@ function RootLayoutInner() {
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT") return;
       setSession(session);
       if (session) {
+        // Кэш useUser()/useProfile() мог остаться от предыдущей сессии (или быть
+        // пустым от запроса до входа) — без явной инвалидации он не обновится
+        // до истечения staleTime, и все зависимые запросы/мутации будут работать
+        // с неверным пользователем.
+        queryClient.invalidateQueries({ queryKey: ["auth", "user"] });
+        queryClient.invalidateQueries({ queryKey: ["profile"] });
         await checkProfile(session);
       } else {
         setOnboardingDone(null);
