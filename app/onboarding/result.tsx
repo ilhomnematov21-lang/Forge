@@ -8,8 +8,9 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useSettings } from "../../lib/settings-context";
 import { supabase } from "../../lib/supabase";
 import { track } from "../../lib/track";
+import { logger } from "../../lib/logger";
 import { StepDots } from "./_shared";
-import type { Goal, ActivityLevel } from "../../types/database";
+import type { Goal, ActivityLevel, Profile } from "../../types/database";
 
 const ACTIVITY_MULTIPLIERS: Record<ActivityLevel, number> = {
   sedentary:         1.2,
@@ -113,8 +114,7 @@ export default function ResultScreen() {
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) throw new Error("no user");
 
-        const upsertData: Record<string, unknown> = {
-          id:                   user.id,
+        const updateData: Partial<Omit<Profile, "id" | "created_at">> = {
           goal,
           gender:               gender as "male" | "female" | "other",
           age,
@@ -127,12 +127,13 @@ export default function ResultScreen() {
           daily_fat_goal:       plan.fat,
           onboarding_completed: true,
         };
-        if (name) upsertData.name = name;
-        const { error } = await supabase.from("profiles").upsert(upsertData as any);
+        if (name) updateData.name = name;
+        const { error } = await supabase.from("profiles").update(updateData).eq("id", user.id);
         if (error) throw error;
         track("onboarding_done");
         router.replace("/(tabs)");
-      } catch {
+      } catch (err) {
+        logger.error("onboarding/result", "profile save failed", err);
         Alert.alert(
           ru ? "Ошибка" : "Error",
           ru ? "Не удалось сохранить данные. Проверь соединение." : "Failed to save data. Check your connection.",

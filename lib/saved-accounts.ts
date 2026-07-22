@@ -1,5 +1,6 @@
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
+import { logger } from "./logger";
 
 const KEY = "saved_accounts_v1";
 const MAX = 3;
@@ -18,7 +19,10 @@ export async function getSavedAccounts(): Promise<string[]> {
     const raw = await read();
     if (!raw) return [];
     return JSON.parse(raw) as string[];
-  } catch { return []; }
+  } catch (err) {
+    logger.warn("saved-accounts", "getSavedAccounts: corrupted stored data", { error: String(err) });
+    return [];
+  }
 }
 
 export async function saveAccount(email: string): Promise<void> {

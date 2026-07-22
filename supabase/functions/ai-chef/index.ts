@@ -1,8 +1,8 @@
 import {
   CORS_PREFLIGHT, CORS_HEADERS,
-  getAuthenticatedClients, checkDailyLimit,
+  getAuthenticatedClients, reserveUsageSlot, releaseUsageSlot,
   getCached, bumpCacheHit, saveToCache,
-  callLLM, logUsage, streamedJsonResponse,
+  callLLM, streamedJsonResponse,
   type LLMMessage,
 } from "../_shared/llm.ts";
 
@@ -116,8 +116,8 @@ Deno.serve(async (req: Request) => {
     }
 
     // Rate limit (только для реальных вызовов LLM — кэш-хиты его не расходуют)
-    const limitCheck = await checkDailyLimit(supabaseAdmin, user.id, "ai-chef", DAILY_LIMIT);
-    if (limitCheck.over) {
+    const reservation = await reserveUsageSlot(supabaseAdmin, user.id, "ai-chef", DAILY_LIMIT);
+    if (!reservation.allowed) {
       return new Response(
         JSON.stringify({ error: "Daily limit reached", limit: DAILY_LIMIT }),
         { status: 429, headers: CORS_HEADERS },
@@ -162,17 +162,17 @@ Deno.serve(async (req: Request) => {
       }, "ai-chef");
 
       if (llmError || !llmData) {
+        releaseUsageSlot(supabaseAdmin, reservation.usageId);
         return { error: llmError ?? "AI service error" };
       }
       if (!llmData.toolInput) {
+        releaseUsageSlot(supabaseAdmin, reservation.usageId);
         return { error: "Model did not return structured output" };
       }
       const result = llmData.toolInput;
 
-      // Логируем использование + сохраняем в кэш (text mode)
-      const saves: Promise<unknown>[] = [logUsage(supabaseAdmin, user.id, "ai-chef")];
-      if (cacheKey) saves.push(saveToCache(supabaseAdmin, cacheKey, "ai-chef", result, CACHE_TTL_HOURS));
-      await Promise.all(saves);
+      // Использование уже зарезервировано атомарно (reserveUsageSlot выше) — здесь только кэш
+      if (cacheKey) await saveToCache(supabaseAdmin, cacheKey, "ai-chef", result, CACHE_TTL_HOURS);
 
       return result;
     }, CORS_HEADERS);

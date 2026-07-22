@@ -10,6 +10,7 @@ import { Stack, useFocusEffect } from "expo-router";
 import { Footprints, Heartbeat, Moon, ArrowsClockwise, Broadcast } from "phosphor-react-native";
 import { useSettings } from "../lib/settings-context";
 import { supabase } from "../lib/supabase";
+import { logger } from "../lib/logger";
 import { syncHealthData, autoSyncHealth } from "../lib/health-sync";
 
 function MetricIcon({ type, color, size = 26 }: { type: string; color: string; size?: number }) {
@@ -65,7 +66,7 @@ export default function HealthScreen() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
 
-      const { data: rows } = await (supabase as any)
+      const { data: rows } = await supabase
         .from("health_logs")
         .select("type,value,source,logged_at")
         .eq("user_id", user.id)
@@ -82,8 +83,9 @@ export default function HealthScreen() {
         heartRate:  get("heart_rate")?.value  ?? prev.heartRate,
         stepSource: get("steps")?.source      ?? prev.stepSource,
       }));
-    } catch {
+    } catch (err) {
       // Table may not exist yet or network unavailable
+      logger.warn("health", "loadFromDB failed", { error: String(err) });
     }
   }
 
@@ -109,6 +111,7 @@ export default function HealthScreen() {
         );
       }
     } catch (e: any) {
+      logger.warn("health", "syncHealth failed", { error: e?.message ?? String(e) });
       Alert.alert(ru ? "Ошибка" : "Error", e.message);
     } finally {
       setSyncing(false);
@@ -122,7 +125,7 @@ export default function HealthScreen() {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
 
-    await (supabase as any).from("health_logs").insert({
+    await supabase.from("health_logs").insert({
       user_id:   user.id,
       type:      editType,
       value:     val,
@@ -154,7 +157,7 @@ export default function HealthScreen() {
     // отдельное согласие независимо от общего consent_at при регистрации.
     const { data: { user } } = await supabase.auth.getUser();
     if (user) {
-      await (supabase as any).from("profiles").update({ health_consent_at: new Date().toISOString() }).eq("id", user.id);
+      await supabase.from("profiles").update({ health_consent_at: new Date().toISOString() }).eq("id", user.id);
     }
 
     await syncHealth(false);

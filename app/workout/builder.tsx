@@ -9,6 +9,7 @@ import {
 } from "phosphor-react-native";
 import { useSettings } from "../../lib/settings-context";
 import { supabase } from "../../lib/supabase";
+import { logger } from "../../lib/logger";
 import { EXERCISES, MUSCLE_GROUP_EN, type ExerciseInfo } from "../../lib/exercise-data";
 
 type PhosphorIcon = Icon;
@@ -152,15 +153,17 @@ export default function BuilderScreen() {
           defaultReps:  ex.defaultReps,
         }));
         const title = (ru ? FOCUS_OPTIONS.find((f) => f.id === focus)?.label : FOCUS_OPTIONS.find((f) => f.id === focus)?.labelEn) ?? (ru ? "Тренировка" : "Workout");
-        const { data: plan } = await (supabase.from("planned_workouts") as any)
+        const { data: plan } = await supabase.from("planned_workouts")
           .insert({ user_id: user.id, source: "builder", title, exercises })
-          .select("id").single() as { data: { id: string } | null };
+          .select("id").single();
         if (plan?.id) {
           router.push({ pathname: "/workout/active", params: { planId: plan.id } });
           return;
         }
       }
-    } catch {}
+    } catch (err) {
+      logger.warn("workout/builder", "startWorkout save failed", { error: String(err) });
+    }
     // fallback: open empty workout
     router.push("/workout/active");
     setSaving(false);

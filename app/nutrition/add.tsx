@@ -247,12 +247,12 @@ function MealPlanTab({ mealType }: { mealType: string }) {
     (async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) { setLoading(false); return; }
-      const { data } = await (supabase as any)
+      const { data } = await supabase
         .from("meal_plans")
         .select("id, label, plan")
         .eq("user_id", user.id)
         .order("created_at", { ascending: true });
-      setRows((data ?? []) as PlanRowLite[]);
+      setRows((data ?? []) as unknown as PlanRowLite[]);
       setLoading(false);
     })();
   }, []);
@@ -346,7 +346,7 @@ function ManualTab({ mealType }: { mealType: string }) {
     setSaving(true);
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
-    const { error } = await (supabase as any).from("food_logs").insert({
+    const { error } = await supabase.from("food_logs").insert({
       user_id:   user.id,
       food_name: name.trim(),
       calories:  parseInt(calories),

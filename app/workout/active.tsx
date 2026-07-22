@@ -11,6 +11,7 @@ import { useMutation, useQueryClient, onlineManager } from "@tanstack/react-quer
 import { v4 as uuidv4 } from "uuid";
 import { supabase } from "../../lib/supabase";
 import { track } from "../../lib/track";
+import { logger } from "../../lib/logger";
 import { useSettings } from "../../lib/settings-context";
 import { useExerciseMap, type FinishWorkoutVars } from "../../hooks/use-workouts";
 import {
@@ -87,7 +88,8 @@ async function fetchPrevSets(exerciseName: string): Promise<PrevSet[]> {
       { data: { weight_kg: number | null; reps: number | null }[] | null; error: unknown };
 
     return (sets ?? []).map((s) => ({ weight: s.weight_kg, reps: s.reps }));
-  } catch {
+  } catch (err) {
+    logger.warn("workout/active", "fetchPrevSets failed", { error: String(err) });
     return [];
   }
 }
@@ -149,16 +151,12 @@ export default function ActiveWorkoutScreen() {
   const saveWorkoutMutation = useMutation({
     mutationKey: ["finish_workout"],
     mutationFn: async (vars: FinishWorkoutVars) => {
-      const { error: w } = await (supabase.from("workouts") as any).insert(vars.workout);
-      if (w) throw w;
-      if (vars.workout_exercises.length) {
-        const { error: we } = await (supabase.from("workout_exercises") as any).insert(vars.workout_exercises);
-        if (we) throw we;
-      }
-      if (vars.workout_sets.length) {
-        const { error: ws } = await (supabase.from("workout_sets") as any).insert(vars.workout_sets);
-        if (ws) throw ws;
-      }
+      const { error } = await supabase.rpc("finish_workout", {
+        p_workout: vars.workout,
+        p_workout_exercises: vars.workout_exercises,
+        p_workout_sets: vars.workout_sets,
+      });
+      if (error) throw error;
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["workouts"] });
@@ -193,11 +191,11 @@ export default function ActiveWorkoutScreen() {
       setPlanLoading(true);
       try {
         const { data: { user: u } } = await supabase.auth.getUser();
-        const { data: plan } = await (supabase.from("planned_workouts") as any)
+        const { data: plan } = await supabase.from("planned_workouts")
           .select("exercises, title")
           .eq("id", planId)
           .eq("user_id", u?.id ?? "")
-          .single() as { data: { exercises: any[]; title: string } | null };
+          .single();
 
         if (!plan?.exercises?.length) return;
 
@@ -214,7 +212,9 @@ export default function ActiveWorkoutScreen() {
         }));
 
         setExercises(loaded);
-      } catch {}
+      } catch (err) {
+        logger.warn("workout/active", "load planned workout failed", { planId, error: String(err) });
+      }
       setPlanLoading(false);
     })();
   }, [planId]);
@@ -226,11 +226,11 @@ export default function ActiveWorkoutScreen() {
       setPlanLoading(true);
       try {
         const { data: { user: u } } = await supabase.auth.getUser();
-        const { data: tmpl } = await (supabase.from("workout_templates") as any)
+        const { data: tmpl } = await supabase.from("workout_templates")
           .select("exercises, title")
           .eq("id", templateId)
           .eq("user_id", u?.id ?? "")
-          .single() as { data: { exercises: any[]; title: string } | null };
+          .single();
         if (!tmpl?.exercises?.length) return;
         const prevSetsArr = await Promise.all(
           tmpl.exercises.map((ex: any) => fetchPrevSets(ex.name))
@@ -241,7 +241,9 @@ export default function ActiveWorkoutScreen() {
           sets:        Array.from({ length: ex.defaultSets ?? 3 }, makeSet),
           prevSets:    prevSetsArr[i],
         })));
-      } catch {}
+      } catch (err) {
+        logger.warn("workout/active", "load workout template failed", { templateId, error: String(err) });
+      }
       setPlanLoading(false);
     })();
   }, [templateId]);
@@ -373,20 +375,24 @@ export default function ActiveWorkoutScreen() {
         .eq("user_id", u.id)
         .single();
       if (!prog) return;
-      const current: number[] = (prog as any).days_completed ?? [];
+      const current: number[] = prog.days_completed ?? [];
       if (current.includes(dayNum)) return;
-      await (supabase.from("user_program_progress") as any).update({
+      await supabase.from("user_program_progress").update({
         days_completed:   [...current, dayNum],
         last_activity_at: new Date().toISOString(),
       }).eq("id", programProgressId).eq("user_id", u.id);
-    } catch {}
+    } catch (err) {
+      logger.warn("workout/active", "markDayComplete failed", { error: String(err) });
+    }
   }
 
   // ─── Unlock achievement (fire-and-forget) ─────────────────────────────────
   async function unlockAchievement(userId: string, key: string) {
     try {
-      await (supabase.from("user_achievements") as any).insert({ user_id: userId, key });
-    } catch {}
+      await supabase.from("user_achievements").insert({ user_id: userId, key });
+    } catch (err) {
+      logger.warn("workout/active", "unlockAchievement failed", { key, error: String(err) });
+    }
   }
 
   // ─── Check & save PRs, return new PR exercises ────────────────────────────
@@ -410,9 +416,9 @@ export default function ActiveWorkoutScreen() {
           .limit(1)
           .maybeSingle();
 
-        const curOneRM = (cur as any)?.one_rm ?? 0;
+        const curOneRM = cur?.one_rm ?? 0;
         if (newOneRM > curOneRM) {
-          await (supabase.from("personal_records") as any).insert({
+          await supabase.from("personal_records").insert({
             user_id: userId, exercise_name: ex.name,
             weight_kg: w, reps: r, one_rm: newOneRM,
           });
@@ -430,7 +436,7 @@ export default function ActiveWorkoutScreen() {
       muscleGroup: ex.muscleGroup,
       defaultSets: ex.sets.length,
     }));
-    await (supabase.from("workout_templates") as any).insert({
+    await supabase.from("workout_templates").insert({
       user_id: userId, title, exercises: templateExercises,
     });
     await unlockAchievement(userId, "template_creator");
@@ -548,13 +554,15 @@ export default function ActiveWorkoutScreen() {
               ],
             );
           }
-        } catch {
+        } catch (err) {
           // Пост-обработка не критична — тренировка уже сохранена
+          logger.warn("workout/active", "post-save processing failed", { error: String(err) });
           router.replace("/(tabs)/workout");
         }
       },
       onError: (err: any) => {
         setSaving(false);
+        logger.error("workout/active", "finish_workout mutation failed", err);
         Alert.alert(ru ? "Ошибка" : "Error", err?.message ?? String(err));
       },
     });

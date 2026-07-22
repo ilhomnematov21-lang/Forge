@@ -85,7 +85,7 @@ export function useAddWaterLog() {
     mutationFn: async ({ amount_ml, logged_at }: AddWaterVars) => {
       if (!user) throw new Error("Not authenticated");
       const id = uuidv4();
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from("water_logs")
         .insert({ id, user_id: user.id, amount_ml, logged_at })
         .select("id, amount_ml")
@@ -154,7 +154,7 @@ export function useAddFoodLog() {
     mutationFn: async (vars) => {
       if (!user) throw new Error("Not authenticated");
       const id = uuidv4();
-      const { error } = await (supabase.from("food_logs") as any).insert({
+      const { error } = await supabase.from("food_logs").insert({
         id,
         user_id: user.id,
         ...vars,

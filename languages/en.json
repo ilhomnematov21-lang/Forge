@@ -1,0 +1,11 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "Forge uses the camera to scan product barcodes and take photos for the AI Chef",
+    "NSPhotoLibraryUsageDescription": "Forge uses your photo library for your profile picture and for analyzing meals in the AI Chef",
+    "NSUserNotificationsUsageDescription": "Forge sends reminders about workouts and nutrition",
+    "NSHealthShareUsageDescription": "Forge reads your steps, heart rate, and sleep to track your activity",
+    "NSHealthUpdateUsageDescription": "Forge writes workout data to Apple Health",
+    "NSMicrophoneUsageDescription": "Microphone access is needed for voice input",
+    "NSSpeechRecognitionUsageDescription": "Speech recognition access is needed for voice input"
+  }
+}

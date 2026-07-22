@@ -25,8 +25,8 @@ export function useUpdateProfile() {
   const queryClient = useQueryClient();
   const { data: user } = useUser();
   return useMutation({
-    mutationFn: async (updates: Partial<Profile>) => {
-      const { error } = await (supabase as any)
+    mutationFn: async (updates: Partial<Omit<Profile, "id" | "created_at">>) => {
+      const { error } = await supabase
         .from("profiles")
         .update(updates)
         .eq("id", user!.id);

@@ -31,7 +31,7 @@ export function useAddWater() {
   const { data: user } = useUser();
   return useMutation({
     mutationFn: async (amount_ml: number) => {
-      const { error } = await (supabase as any)
+      const { error } = await supabase
         .from("water_logs")
         .insert({ user_id: user!.id, amount_ml, logged_at: new Date().toISOString() });
       if (error) throw error;

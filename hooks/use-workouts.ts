@@ -40,7 +40,7 @@ export function useExerciseMap() {
     queryFn: async () => {
       const { data } = await supabase.from("exercises").select("id, name");
       const map: Record<string, string> = {};
-      for (const row of (data ?? []) as any[]) map[row.name] = row.id;
+      for (const row of data ?? []) map[row.name] = row.id;
       return map;
     },
     staleTime: 24 * 60 * 60 * 1000,

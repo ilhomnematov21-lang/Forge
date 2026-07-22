@@ -1,4 +1,6 @@
 import { supabase } from "./supabase";
+import { logger } from "./logger";
+import type { Json } from "../types/database";
 
 export type ForgeEvent =
   | "app_open"
@@ -14,8 +16,9 @@ export async function track(event: ForgeEvent, meta?: Record<string, unknown>) {
   try {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
-    await (supabase.from("analytics_events") as any).insert({ user_id: user.id, event, meta });
-  } catch {
-    // аналитика не должна ломать продукт
+    await supabase.from("analytics_events").insert({ user_id: user.id, event, meta: (meta ?? null) as Json | null });
+  } catch (err) {
+    // аналитика не должна ломать продукт — но фиксируем, что событие потеряно
+    logger.debug("track", "event insert failed", { event, error: String(err) });
   }
 }

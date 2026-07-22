@@ -189,9 +189,9 @@ export default function ProfileScreen() {
         chest_cm: mChest ? parseFloat(mChest) : null, waist_cm: mWaist ? parseFloat(mWaist) : null,
         hips_cm: mHips ? parseFloat(mHips) : null, arms_cm: mArms ? parseFloat(mArms) : null,
         forearms_cm: mForearms ? parseFloat(mForearms) : null, legs_cm: mLegs ? parseFloat(mLegs) : null,
-        calves_cm: mCalves ? parseFloat(mCalves) : null,
+        calves_cm: mCalves ? parseFloat(mCalves) : null, notes: null,
       };
-      const { data, error } = await (supabase as any).from("body_measurements").insert(row).select().single();
+      const { data, error } = await supabase.from("body_measurements").insert(row).select().single();
       if (error) { Alert.alert(ru ? "Ошибка" : "Error", error.message); return; }
       setMeasurement(data as BodyMeasurement);
       setMeasModal(false);
@@ -205,12 +205,12 @@ export default function ProfileScreen() {
       setEmail(user.email ?? "");
       const todayStart = new Date(); todayStart.setHours(0, 0, 0, 0);
       const [profileRes, waterRes, measRes] = await Promise.all([
-        (supabase as any).from("profiles").select("*").eq("id", user.id).single(),
-        (supabase as any).from("water_logs").select("amount_ml").eq("user_id", user.id).gte("logged_at", todayStart.toISOString()),
-        (supabase as any).from("body_measurements").select("*").eq("user_id", user.id).order("logged_at", { ascending: false }).limit(1).maybeSingle(),
+        supabase.from("profiles").select("*").eq("id", user.id).single(),
+        supabase.from("water_logs").select("amount_ml").eq("user_id", user.id).gte("logged_at", todayStart.toISOString()),
+        supabase.from("body_measurements").select("*").eq("user_id", user.id).order("logged_at", { ascending: false }).limit(1).maybeSingle(),
       ]);
-      if (profileRes.data) setProfile(profileRes.data as any);
-      setWaterMl(((waterRes.data ?? []) as any[]).reduce((s: number, l: any) => s + (l.amount_ml ?? 0), 0));
+      if (profileRes.data) setProfile(profileRes.data);
+      setWaterMl((waterRes.data ?? []).reduce((s, l) => s + (l.amount_ml ?? 0), 0));
       if (measRes.data) setMeasurement(measRes.data as BodyMeasurement);
     })();
   }, []));

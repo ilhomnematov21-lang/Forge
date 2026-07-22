@@ -1,6 +1,9 @@
 export type Lang = "ru" | "en";
 
-const T = {
+// Exported (not just `translate`) so tests can verify ru/en key parity —
+// TKey is derived from T.ru alone, so a key missing from T.en would
+// otherwise only surface at runtime as a silent fallback to the ru string.
+export const T = {
   ru: {
     // Tabs
     "tab.home":      "Главная",

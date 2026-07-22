@@ -1,7 +1,7 @@
 import {
   CORS_PREFLIGHT, CORS_HEADERS, CORS_HEADERS_STREAM,
-  getAuthenticatedClients, checkDailyLimit,
-  streamLLM, logUsage,
+  getAuthenticatedClients, reserveUsageSlot, releaseUsageSlot,
+  streamLLM,
 } from "../_shared/llm.ts";
 
 const DAILY_LIMIT = 20;
@@ -46,8 +46,8 @@ Deno.serve(async (req: Request) => {
     }
     const { user, supabaseAdmin } = auth;
 
-    const limitCheck = await checkDailyLimit(supabaseAdmin, user.id, "ai-coach", DAILY_LIMIT);
-    if (limitCheck.over) {
+    const reservation = await reserveUsageSlot(supabaseAdmin, user.id, "ai-coach", DAILY_LIMIT);
+    if (!reservation.allowed) {
       return new Response(
         JSON.stringify({ error: "Daily limit reached", limit: DAILY_LIMIT }),
         { status: 429, headers: CORS_HEADERS },
@@ -83,10 +83,13 @@ Deno.serve(async (req: Request) => {
     const { stream } = await streamLLM(
       { messages, maxTokens: MAX_TOKENS, system: SYSTEM_PROMPT, cacheSystem: true },
       (fullText, ok) => {
-        // Стрим оборвался (сеть/таймаут/клиент отключился) — не списываем
-        // дневной лимит и не сохраняем обрезанный ответ как будто это финал.
-        if (!ok || !fullText) return;
-        logUsage(supabaseAdmin, user.id, "ai-coach").catch(() => {});
+        // Стрим оборвался (сеть/таймаут/клиент отключился) — откатываем резерв
+        // квоты (неудачная попытка не должна списываться) и не сохраняем
+        // обрезанный ответ как будто это финал.
+        if (!ok || !fullText) {
+          releaseUsageSlot(supabaseAdmin, reservation.usageId);
+          return;
+        }
         supabaseAdmin.from("coach_messages")
           .insert({ user_id: user.id, role: "assistant", content: fullText })
           .then(() => {});

@@ -11,6 +11,7 @@ try { Sharing = require("expo-sharing");  } catch {}
 import { ForkKnife, Barbell, FileText, type Icon } from "phosphor-react-native";
 import { useSettings } from "../lib/settings-context";
 import { supabase } from "../lib/supabase";
+import { logger } from "../lib/logger";
 import { displayWorkoutTitle } from "../lib/workout-title";
 
 type PhosphorIcon = Icon;
@@ -222,7 +223,7 @@ export default function ExportScreen() {
 
       const cfg  = RANGES.find(r => r.key === range)!;
       const from = rangeStart(cfg.days);
-      let q = (supabase as any)
+      let q = supabase
         .from("food_logs")
         .select("logged_at,meal_type,food_name,calories,protein_g,fat_g,carbs_g,amount_g")
         .eq("user_id", user.id)
@@ -235,6 +236,7 @@ export default function ExportScreen() {
       const html = nutritionHtml(data ?? [], periodLabel(), ru);
       await sharePdf(html, `nutrition_${range}.pdf`, ru);
     } catch (e: any) {
+      logger.warn("export", "nutrition export failed", { error: e?.message ?? String(e) });
       Alert.alert(ru ? "Ошибка" : "Error", e.message);
     } finally {
       setLoading(null);
@@ -249,7 +251,7 @@ export default function ExportScreen() {
 
       const cfg  = RANGES.find(r => r.key === range)!;
       const from = rangeStart(cfg.days);
-      let q = (supabase as any)
+      let q = supabase
         .from("workouts")
         .select("started_at,finished_at,duration_seconds,title,notes")
         .eq("user_id", user.id)
@@ -262,6 +264,7 @@ export default function ExportScreen() {
       const html = workoutsHtml(data ?? [], periodLabel(), ru);
       await sharePdf(html, `workouts_${range}.pdf`, ru);
     } catch (e: any) {
+      logger.warn("export", "workouts export failed", { error: e?.message ?? String(e) });
       Alert.alert(ru ? "Ошибка" : "Error", e.message);
     } finally {
       setLoading(null);

@@ -1,5 +1,6 @@
 import { Component, ReactNode } from "react";
 import { View, Text, TouchableOpacity } from "react-native";
+import { logger } from "../lib/logger";
 
 type Props = { children: ReactNode };
 type State = { error: Error | null };
@@ -12,7 +13,7 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: { componentStack: string }) {
-    console.error("[ErrorBoundary]", error, info.componentStack);
+    logger.error("ErrorBoundary", "Uncaught render error", error, { componentStack: info.componentStack });
   }
 
   render() {

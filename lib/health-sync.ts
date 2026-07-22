@@ -1,6 +1,7 @@
 import { Platform, Linking } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { supabase } from "./supabase";
+import { logger } from "./logger";
 
 // Ленивый импорт нативных модулей — работают только в dev build, не в Expo Go
 let Pedometer:     any = null;
@@ -74,7 +75,9 @@ export async function fetchHealthConnect(interactive: boolean): Promise<Partial<
       if (typeof HealthConnect.getGrantedPermissions === "function") {
         granted = await HealthConnect.getGrantedPermissions();
       }
-    } catch {}
+    } catch (err) {
+      logger.warn("health-sync", "HealthConnect.requestPermission failed", { error: String(err) });
+    }
 
     const stillMissing = HC_PERMS.some(
       (p) => !granted.some((g: any) => g.recordType === p.recordType && g.accessType === p.accessType)
@@ -172,7 +175,8 @@ export async function fetchPedometer(): Promise<{ steps: number | null; stepSour
     const start = new Date(); start.setHours(0, 0, 0, 0);
     const result = await Pedometer.getStepCountAsync(start, new Date());
     return { steps: result.steps || null, stepSource: "pedometer" };
-  } catch {
+  } catch (err) {
+    logger.warn("health-sync", "Pedometer read failed", { error: String(err) });
     return { steps: null, stepSource: "manual" };
   }
 }
@@ -201,7 +205,7 @@ export async function syncHealthData(interactive: boolean): Promise<Partial<Toda
   if (!user) return null;
 
   const source = fetched.stepSource ?? "pedometer";
-  const inserts: any[] = [];
+  const inserts: { user_id: string; type: string; value: number; source: string; logged_at: string }[] = [];
 
   if (fetched.steps)     inserts.push({ user_id: user.id, type: "steps",       value: fetched.steps,     source, logged_at: nowISO() });
   if (fetched.heartRate) inserts.push({ user_id: user.id, type: "heart_rate",  value: fetched.heartRate, source, logged_at: nowISO() });
@@ -209,7 +213,7 @@ export async function syncHealthData(interactive: boolean): Promise<Partial<Toda
 
   if (inserts.length === 0) return null;
 
-  await (supabase as any).from("health_logs").insert(inserts);
+  await supabase.from("health_logs").insert(inserts);
   await AsyncStorage.setItem(CONNECTED_KEY, "1");
   await AsyncStorage.setItem(LAST_SYNC_KEY, String(Date.now()));
 
@@ -231,7 +235,8 @@ export async function autoSyncHealth(): Promise<boolean> {
 
     const result = await syncHealthData(false);
     return result != null;
-  } catch {
+  } catch (err) {
+    logger.warn("health-sync", "autoSyncHealth failed", { error: String(err) });
     return false;
   }
 }

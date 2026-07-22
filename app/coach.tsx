@@ -10,6 +10,7 @@ import { Robot, ChatCircle, CaretLeft, CaretDown, Microphone, Copy, Check } from
 import * as Clipboard from "expo-clipboard";
 import { useSettings } from "../lib/settings-context";
 import { supabase, supabaseUrl, supabaseAnonKey } from "../lib/supabase";
+import { logger } from "../lib/logger";
 import CoachMarkdown from "../components/CoachMarkdown";
 import { useAiRemaining } from "../hooks/use-ai-remaining";
 import { useVoiceInput } from "../hooks/use-voice-input";
@@ -150,13 +151,13 @@ export default function CoachScreen() {
     (async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
-      const { data } = await (supabase as any)
+      const { data } = await supabase
         .from("coach_messages")
         .select("id, role, content")
         .eq("user_id", user.id)
         .order("created_at");
       if (data?.length) {
-        setMessages(data.map((r: any) => ({ id: r.id, role: r.role, content: r.content })));
+        setMessages(data.map((r) => ({ id: r.id, role: r.role, content: r.content })));
       }
     })();
   }, []);
@@ -164,7 +165,7 @@ export default function CoachScreen() {
   const clearChat = useCallback(async () => {
     setMessages([]);
     const { data: { user } } = await supabase.auth.getUser();
-    if (user) await (supabase as any).from("coach_messages").delete().eq("user_id", user.id);
+    if (user) await supabase.from("coach_messages").delete().eq("user_id", user.id);
   }, []);
 
   const sendMessage = useCallback(async (text: string) => {
@@ -178,7 +179,7 @@ export default function CoachScreen() {
 
     supabase.auth.getUser().then(({ data: { user } }) => {
       if (user) {
-        (supabase as any).from("coach_messages")
+        supabase.from("coach_messages")
           .insert({ user_id: user.id, role: "user", content: trimmed })
           .then(() => {});
       }
@@ -205,6 +206,7 @@ export default function CoachScreen() {
 
       setMessages(prev => prev.filter(m => m.id !== assistantId));
       const msg: string = e?.message ?? String(e);
+      if (!msg.startsWith("LIMIT:")) logger.warn("coach", "streamAICoach failed", { error: msg });
       if (msg.startsWith("LIMIT:")) {
         Alert.alert(
           ru ? "Лимит исчерпан" : "Daily limit reached",

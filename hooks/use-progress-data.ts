@@ -42,17 +42,17 @@ export function useProgressData(period: Period) {
           .select("calories, logged_at")
           .eq("user_id", user!.id)
           .gte("logged_at", start),
-        (supabase as any)
+        supabase
           .from("water_logs")
           .select("amount_ml, logged_at")
           .eq("user_id", user!.id)
           .gte("logged_at", start),
       ]);
       return {
-        bodyLogs:  (logsRes.data ?? []) as BodyLog[],
-        workouts:  (workoutsRes.data ?? []) as Workout[],
-        foodLogs:  (foodRes.data ?? []) as { calories: number; logged_at: string }[],
-        waterLogs: ((waterRes as any).data ?? []) as { amount_ml: number; logged_at: string }[],
+        bodyLogs:  logsRes.data ?? [],
+        workouts:  workoutsRes.data ?? [],
+        foodLogs:  foodRes.data ?? [],
+        waterLogs: waterRes.data ?? [],
       };
     },
     enabled: !!user?.id,
@@ -65,7 +65,7 @@ export function useLatestBodyLog() {
   return useQuery<BodyLog | null>({
     queryKey: ["latest_body_log", user?.id],
     queryFn: async () => {
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from("body_logs")
         .select("*")
         .eq("user_id", user!.id)
@@ -73,7 +73,7 @@ export function useLatestBodyLog() {
         .limit(1)
         .maybeSingle();
       if (error) throw error;
-      return (data as BodyLog) ?? null;
+      return data ?? null;
     },
     enabled: !!user?.id,
     staleTime: 5 * 60 * 1000,

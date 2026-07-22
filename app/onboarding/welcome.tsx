@@ -53,9 +53,9 @@ export default function WelcomeScreen() {
   }
 
   const icons = [
-    <Sparkle   size={22} color={S.accent} weight="fill"  />,
-    <Barbell   size={22} color={S.accent} weight="light" />,
-    <ForkKnife size={22} color={S.accent} weight="light" />,
+    <Sparkle   key="sparkle"   size={22} color={S.accent} weight="fill"  />,
+    <Barbell   key="barbell"   size={22} color={S.accent} weight="light" />,
+    <ForkKnife key="forkknife" size={22} color={S.accent} weight="light" />,
   ];
 
   return (

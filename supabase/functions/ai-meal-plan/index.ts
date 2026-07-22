@@ -1,8 +1,8 @@
 import {
   CORS_PREFLIGHT, CORS_HEADERS,
-  getAuthenticatedClients, checkDailyLimit,
+  getAuthenticatedClients, reserveUsageSlot, releaseUsageSlot,
   getCached, bumpCacheHit, saveToCache,
-  callLLM, logUsage, streamedJsonResponse,
+  callLLM, streamedJsonResponse,
 } from "../_shared/llm.ts";
 
 const DAILY_LIMIT    = 5;
@@ -161,8 +161,8 @@ Deno.serve(async (req: Request) => {
 
     // ─── Регенерация дня/приёма пищи — персонализировано, без кэша ────────────
     if (action === "regenerate_day" || action === "regenerate_meal") {
-      const limitCheck = await checkDailyLimit(supabaseAdmin, user.id, "ai-meal-plan", DAILY_LIMIT);
-      if (limitCheck.over) {
+      const reservation = await reserveUsageSlot(supabaseAdmin, user.id, "ai-meal-plan", DAILY_LIMIT);
+      if (!reservation.allowed) {
         return new Response(
           JSON.stringify({ error: "Daily limit reached", limit: DAILY_LIMIT }),
           { status: 429, headers: CORS_HEADERS },
@@ -192,17 +192,23 @@ Deno.serve(async (req: Request) => {
         }, "ai-meal-plan");
 
         if (llmError || !llmData) {
+          releaseUsageSlot(supabaseAdmin, reservation.usageId);
           return { error: llmError ?? "AI service error" };
         }
 
         const text: string = llmData.text ?? "";
         const match = text.match(/\{[\s\S]*\}/);
         if (!match) {
+          releaseUsageSlot(supabaseAdmin, reservation.usageId);
           return { error: "Model did not return JSON" };
         }
-        const result = JSON.parse(match[0]);
-
-        await logUsage(supabaseAdmin, user.id, "ai-meal-plan");
+        let result: unknown;
+        try {
+          result = JSON.parse(match[0]);
+        } catch {
+          releaseUsageSlot(supabaseAdmin, reservation.usageId);
+          return { error: "Model did not return valid JSON" };
+        }
 
         return result;
       }, CORS_HEADERS);
@@ -216,8 +222,8 @@ Deno.serve(async (req: Request) => {
       return new Response(JSON.stringify({ ...(cached.response as object), cached: true }), { headers: CORS_HEADERS });
     }
 
-    const genLimitCheck = await checkDailyLimit(supabaseAdmin, user.id, "ai-meal-plan", DAILY_LIMIT);
-    if (genLimitCheck.over) {
+    const genReservation = await reserveUsageSlot(supabaseAdmin, user.id, "ai-meal-plan", DAILY_LIMIT);
+    if (!genReservation.allowed) {
       return new Response(
         JSON.stringify({ error: "Daily limit reached", limit: DAILY_LIMIT }),
         { status: 429, headers: CORS_HEADERS },
@@ -232,20 +238,25 @@ Deno.serve(async (req: Request) => {
       }, "ai-meal-plan");
 
       if (llmError || !llmData) {
+        releaseUsageSlot(supabaseAdmin, genReservation.usageId);
         return { error: llmError ?? "AI service error" };
       }
 
       const text: string = llmData.text ?? "";
       const match = text.match(/\{[\s\S]*\}/);
       if (!match) {
+        releaseUsageSlot(supabaseAdmin, genReservation.usageId);
         return { error: "Model did not return JSON" };
       }
-      const result = JSON.parse(match[0]);
+      let result: unknown;
+      try {
+        result = JSON.parse(match[0]);
+      } catch {
+        releaseUsageSlot(supabaseAdmin, genReservation.usageId);
+        return { error: "Model did not return valid JSON" };
+      }
 
-      await Promise.all([
-        logUsage(supabaseAdmin, user.id, "ai-meal-plan"),
-        saveToCache(supabaseAdmin, cacheKey, "ai-meal-plan", result, CACHE_TTL_DAYS * 24),
-      ]);
+      await saveToCache(supabaseAdmin, cacheKey, "ai-meal-plan", result, CACHE_TTL_DAYS * 24);
 
       return result;
     }, CORS_HEADERS);

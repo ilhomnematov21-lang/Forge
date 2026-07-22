@@ -83,7 +83,7 @@ export default function EditProfileScreen() {
     (async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
-      const { data } = await (supabase.from("profiles") as any).select("*").eq("id", user.id).single() as { data: import("../../types/database").Profile | null };
+      const { data } = await supabase.from("profiles").select("*").eq("id", user.id).single();
       if (data) {
         setName(data.name ?? "");
         setWeight(data.weight_kg?.toString() ?? "");
@@ -132,7 +132,7 @@ export default function EditProfileScreen() {
       const { data: urlData } = supabase.storage.from("avatars").getPublicUrl(storagePath);
       const newUrl = `${urlData.publicUrl}?v=${Date.now()}`;
 
-      const { error: updateError } = await (supabase.from("profiles") as any)
+      const { error: updateError } = await supabase.from("profiles")
         .update({ avatar_url: newUrl }).eq("id", user.id);
 
       if (updateError) { Alert.alert("Ошибка сохранения", updateError.message); return; }
@@ -197,7 +197,7 @@ export default function EditProfileScreen() {
     setAvatarSheet(false);
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
-    await (supabase.from("profiles") as any).update({ avatar_url: null }).eq("id", user.id);
+    await supabase.from("profiles").update({ avatar_url: null }).eq("id", user.id);
     setAvatarUrl(null);
   }
 
@@ -236,8 +236,7 @@ export default function EditProfileScreen() {
     if (H !== null && (H < 50 || H > 300)) { Alert.alert(ru ? "Ошибка" : "Error", ru ? "Рост должен быть от 50 до 300 см" : "Height must be 50–300 cm"); setSaving(false); return; }
     if (A !== null && (A < 5  || A > 120)) { Alert.alert(ru ? "Ошибка" : "Error", ru ? "Возраст должен быть от 5 до 120 лет" : "Age must be 5–120"); setSaving(false); return; }
 
-    const { error } = await (supabase.from("profiles") as any).upsert({
-      id: user.id,
+    const { error } = await supabase.from("profiles").update({
       name:                name.trim() || null,
       weight_kg:           W,
       height_cm:           H,
@@ -249,11 +248,11 @@ export default function EditProfileScreen() {
       daily_protein_goal:  protein  ? parseInt(protein)  : null,
       daily_fat_goal:      fat      ? parseInt(fat)      : null,
       daily_carbs_goal:    carbs    ? parseInt(carbs)    : null,
-    });
+    }).eq("id", user.id);
 
     if (!error && W !== null && W !== originalWeight) {
-      await (supabase.from("body_logs") as any).insert({
-        user_id: user.id, weight_kg: W, logged_at: new Date().toISOString(),
+      await supabase.from("body_logs").insert({
+        user_id: user.id, weight_kg: W, logged_at: new Date().toISOString(), notes: null,
       });
       setOriginalWeight(W);
     }

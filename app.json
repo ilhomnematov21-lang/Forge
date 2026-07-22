@@ -72,7 +72,8 @@
         "NSCameraUsageDescription": "Forge использует камеру для сканирования штрих-кодов продуктов и фото в AI-шефе",
         "NSPhotoLibraryUsageDescription": "Forge использует галерею для фото профиля и анализа блюд в AI-шефе",
         "NSUserNotificationsUsageDescription": "Forge отправляет напоминания о тренировках и питании",
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleAllowMixedLocalizations": true
       }
     },
     "android": {
@@ -89,6 +90,9 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
+    },
+    "locales": {
+      "en": "./languages/en.json"
     },
     "extra": {
       "router": {},

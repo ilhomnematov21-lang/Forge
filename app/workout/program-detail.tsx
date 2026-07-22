@@ -281,37 +281,38 @@ export default function ProgramDetailScreen() {
       // Lazy enrollment: create progress row on first day start
       let progressId = progress?.id;
       if (!progressId) {
-        const { data: newP, error } = await (supabase.from("user_program_progress") as any)
+        const { data: newP, error } = await supabase.from("user_program_progress")
           .insert({
             user_id:          user.id,
             program_id:       programId!,
             started_at:       new Date().toISOString(),
-            days_completed:   [],
+            completed_at:     null,
+            days_completed:   [] as number[],
             is_active:        true,
             last_activity_at: new Date().toISOString(),
           })
           .select()
-          .single() as { data: UserProgramProgress | null; error: unknown };
+          .single();
         if (error || !newP) { setStarting(false); return; }
         progressId = newP.id;
         setProgress(newP);
       } else {
-        await (supabase.from("user_program_progress") as any)
+        await supabase.from("user_program_progress")
           .update({ last_activity_at: new Date().toISOString() })
           .eq("id", progressId)
           .eq("user_id", user.id);
       }
 
       // Create planned workout from day's exercises
-      const { data: plan, error: planErr } = await (supabase.from("planned_workouts") as any)
+      const { data: plan, error: planErr } = await supabase.from("planned_workouts")
         .insert({
           user_id:   user.id,
           source:    "program",
           title:     day.title,
-          exercises: day.exercises as unknown,
+          exercises: day.exercises,
         })
         .select()
-        .single() as { data: { id: string } | null; error: unknown };
+        .single();
       if (planErr || !plan) { setStarting(false); return; }
 
       router.push({

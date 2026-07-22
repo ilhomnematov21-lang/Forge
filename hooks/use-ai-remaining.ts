@@ -14,7 +14,7 @@ export function useAiRemaining(feature: string, limit: number) {
     queryFn: async () => {
       const todayStart = new Date();
       todayStart.setHours(0, 0, 0, 0);
-      const { count } = await (supabase as any)
+      const { count } = await supabase
         .from("ai_usage")
         .select("id", { count: "exact", head: true })
         .eq("user_id", user!.id)

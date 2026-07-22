@@ -6,6 +6,7 @@ import { router, useLocalSearchParams, Stack, useFocusEffect } from "expo-router
 import { Camera } from "phosphor-react-native";
 import { useSettings } from "../../lib/settings-context";
 import { mealLabel } from "../../lib/meal-label";
+import { logger } from "../../lib/logger";
 
 const BARCODE_TYPES: any[] = ["ean13", "ean8", "upc_a", "upc_e", "code128", "code39", "qr"];
 
@@ -110,7 +111,8 @@ export default function ScanScreen() {
         pathname: "/nutrition/add-food",
         params: { meal_type, product: JSON.stringify(product) },
       });
-    } catch {
+    } catch (err) {
+      logger.warn("scan", "barcode lookup failed", { error: String(err) });
       Alert.alert(
         ru ? "Ошибка сети" : "Network error",
         ru ? "Не удалось получить данные. Проверь интернет." : "Could not fetch data. Check your connection.",

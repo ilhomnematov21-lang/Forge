@@ -7,12 +7,12 @@ export function useAchievementCount() {
   return useQuery({
     queryKey: ["achievement_count", user?.id],
     queryFn: async () => {
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from("user_achievements")
         .select("key")
         .eq("user_id", user!.id);
       if (error) throw error;
-      return (data ?? []).length as number;
+      return (data ?? []).length;
     },
     enabled: !!user?.id,
     staleTime: 5 * 60 * 1000,

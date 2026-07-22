@@ -164,10 +164,10 @@ function LogWeightModal({ visible, onClose, onSaved }: { visible: boolean; onClo
     setSaving(true);
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
-    const { error } = await (supabase as any).from("body_logs").insert({
+    const { error } = await supabase.from("body_logs").insert({
       user_id: user.id, weight_kg: w, notes: note.trim() || null, logged_at: new Date().toISOString(),
     });
-    await (supabase as any).from("profiles").update({ weight_kg: w }).eq("id", user.id);
+    await supabase.from("profiles").update({ weight_kg: w }).eq("id", user.id);
     setSaving(false);
     if (error) { Alert.alert(t("common.error"), error.message); return; }
     setWeight(""); setNote("");

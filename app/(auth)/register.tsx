@@ -10,8 +10,9 @@ import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { supabase } from "../../lib/supabase";
+import { logger } from "../../lib/logger";
 import { useSettings } from "../../lib/settings-context";
-import type { Goal, ActivityLevel } from "../../types/database";
+import type { Goal, ActivityLevel, Profile } from "../../types/database";
 
 const MIN_AGE = 16;
 
@@ -100,9 +101,10 @@ export default function RegisterScreen() {
       const session = authData.session;
 
       if (session) {
-        // Auto-confirm active — сохраняем профиль сразу
-        const upsertData: Record<string, unknown> = {
-          id:                   session.user.id,
+        // Auto-confirm active — сохраняем профиль сразу. Строка profiles уже
+        // создана триггером handle_new_user() (см. миграцию 20260718) в той же
+        // транзакции, что и signUp(), поэтому update() безопасен.
+        const updateData: Partial<Omit<Profile, "id" | "created_at">> = {
           name:                 data.name,
           age,
           consent_at:           consentAt,
@@ -110,18 +112,18 @@ export default function RegisterScreen() {
         };
 
         if (hasPlan) {
-          upsertData.goal             = params.goal as Goal;
-          upsertData.gender           = (params.gender ?? "other") as "male" | "female" | "other";
-          upsertData.height_cm        = parseInt(params.height ?? "170", 10);
-          upsertData.weight_kg        = parseFloat(params.weight ?? "70");
-          upsertData.activity_level   = params.activity as ActivityLevel;
-          upsertData.daily_calories_goal = parseInt(params.calories!, 10);
-          upsertData.daily_protein_goal  = parseInt(params.protein ?? "0", 10);
-          upsertData.daily_fat_goal      = parseInt(params.fat ?? "0", 10);
-          upsertData.daily_carbs_goal    = parseInt(params.carbs ?? "0", 10);
+          updateData.goal             = params.goal as Goal;
+          updateData.gender           = (params.gender ?? "other") as "male" | "female" | "other";
+          updateData.height_cm        = parseInt(params.height ?? "170", 10);
+          updateData.weight_kg        = parseFloat(params.weight ?? "70");
+          updateData.activity_level   = params.activity as ActivityLevel;
+          updateData.daily_calories_goal = parseInt(params.calories!, 10);
+          updateData.daily_protein_goal  = parseInt(params.protein ?? "0", 10);
+          updateData.daily_fat_goal      = parseInt(params.fat ?? "0", 10);
+          updateData.daily_carbs_goal    = parseInt(params.carbs ?? "0", 10);
         }
 
-        await supabase.from("profiles").upsert(upsertData as any);
+        await supabase.from("profiles").update(updateData).eq("id", session.user.id);
         if (hasPlan) {
           // План сохранён — сразу в приложение
           router.replace("/(tabs)");
@@ -135,7 +137,8 @@ export default function RegisterScreen() {
           [{ text: "OK", onPress: () => router.replace("/(auth)/login") }],
         );
       }
-    } catch {
+    } catch (err) {
+      logger.error("register", "signUp failed", err);
       Alert.alert("Ошибка", "Не удалось создать аккаунт. Проверь соединение.");
     } finally {
       setLoading(false);

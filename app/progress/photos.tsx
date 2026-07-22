@@ -43,7 +43,7 @@ export default function PhotosScreen() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
 
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from("progress_photos")
         .select("id,storage_path,taken_at")
         .eq("user_id", user.id)
@@ -52,16 +52,16 @@ export default function PhotosScreen() {
       if (error) throw error;
       if (!data?.length) { setPhotos([]); setLoading(false); return; }
 
-      const paths = (data as any[]).map((p: any) => p.storage_path);
+      const paths = data.map((p) => p.storage_path);
       const { data: signed } = await supabase.storage
         .from("progress-photos")
         .createSignedUrls(paths, 3600);
 
       const urlMap: Record<string, string> = {};
-      (signed ?? []).forEach((s: any) => { if (s.signedUrl) urlMap[s.path] = s.signedUrl; });
+      (signed ?? []).forEach((s) => { if (s.signedUrl && s.path) urlMap[s.path] = s.signedUrl; });
 
       setPhotos(
-        (data as any[]).map((p: any) => ({
+        data.map((p) => ({
           id:           p.id,
           storage_path: p.storage_path,
           taken_at:     p.taken_at,
@@ -123,9 +123,9 @@ export default function PhotosScreen() {
         .upload(storagePath, bytes, { contentType });
       if (uploadErr) throw uploadErr;
 
-      const { error: dbErr } = await (supabase as any)
+      const { error: dbErr } = await supabase
         .from("progress_photos")
-        .insert({ user_id: user.id, storage_path: storagePath });
+        .insert({ user_id: user.id, storage_path: storagePath, taken_at: new Date().toISOString(), note: null });
       if (dbErr) throw dbErr;
 
       await loadPhotos();
@@ -147,7 +147,7 @@ export default function PhotosScreen() {
           style: "destructive",
           onPress: async () => {
             await supabase.storage.from("progress-photos").remove([photo.storage_path]);
-            await (supabase as any).from("progress_photos").delete().eq("id", photo.id);
+            await supabase.from("progress_photos").delete().eq("id", photo.id);
             setPreview(null);
             loadPhotos();
           },

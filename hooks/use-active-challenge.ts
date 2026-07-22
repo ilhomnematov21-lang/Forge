@@ -8,7 +8,7 @@ export function useActiveChallenge() {
   return useQuery<UserProgramProgress | null>({
     queryKey: ["active_challenge", user?.id],
     queryFn: async () => {
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from("user_program_progress")
         .select("*")
         .eq("user_id", user!.id)
@@ -17,7 +17,7 @@ export function useActiveChallenge() {
         .limit(1)
         .maybeSingle();
       if (error) throw error;
-      return (data as UserProgramProgress) ?? null;
+      return data ?? null;
     },
     enabled: !!user?.id,
     staleTime: 2 * 60 * 1000,
@@ -29,7 +29,7 @@ export function useDismissChallenge() {
   const { data: user } = useUser();
   return useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await (supabase as any)
+      const { error } = await supabase
         .from("user_program_progress")
         .update({ is_active: false })
         .eq("id", id)

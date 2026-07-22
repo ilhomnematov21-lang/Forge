@@ -9,29 +9,30 @@ import { Stack, useFocusEffect } from "expo-router";
 import { SunHorizon, Sun, Moon, Cookie, CalendarCheck, Sparkle, ForkKnife, ArrowsClockwise, Plus, Trash, type Icon } from "phosphor-react-native";
 import { useSettings } from "../../lib/settings-context";
 import { supabase } from "../../lib/supabase";
+import { logger } from "../../lib/logger";
 import { edgeErrorBody, isTransientInvokeError } from "../../lib/edge-error";
 import { useAiRemaining } from "../../hooks/use-ai-remaining";
 
 const DAILY_LIMIT = 5;
 const MAX_PLANS = 3;
 
-interface Macros { calories: number; protein: number; fat: number; carbs: number; }
-interface Meal {
+type Macros = { calories: number; protein: number; fat: number; carbs: number };
+type Meal = {
   type:        string;
   name:        string;
   ingredients: string[];
   steps?:      string[];
   nutrition:   Macros;
-}
-interface DayPlan {
+};
+type DayPlan = {
   day:       number;
   day_name:  string;
   meals:     Meal[];
   day_total: Macros;
-}
-interface Plan {
+};
+type Plan = {
   plan: DayPlan[];
-}
+};
 interface PlanRow {
   id:       string;
   label:    string;
@@ -96,7 +97,7 @@ async function getUserId(): Promise<string | null> {
 }
 
 async function deactivateOthers(userId: string) {
-  await (supabase as any).from("meal_plans").update({ is_active: false }).eq("user_id", userId).eq("is_active", true);
+  await supabase.from("meal_plans").update({ is_active: false }).eq("user_id", userId).eq("is_active", true);
 }
 
 function MacroRow({ n, S, ru }: { n: Macros; S: any; ru: boolean }) {
@@ -301,7 +302,7 @@ export default function MealPlanScreen() {
       try {
         const userId = await getUserId();
         if (!userId) return;
-        const { data } = await (supabase as any)
+        const { data } = await supabase
           .from("meal_plans")
           .select("id, label, calories, goal, plan, is_active")
           .eq("user_id", userId)
@@ -313,24 +314,25 @@ export default function MealPlanScreen() {
           const wasString = typeof r.plan === "string";
           let plan: Plan;
           try {
-            plan = parseIfString<Plan>(r.plan);
-          } catch {
+            plan = parseIfString<Plan>(r.plan as unknown as string | Plan);
+          } catch (err) {
             // Запись невосстановимо испорчена (обрезанный/невалидный JSON из
             // старого бага) — не блокируем весь экран, просто удаляем её.
-            (supabase as any).from("meal_plans").delete().eq("id", r.id).then(() => {});
+            logger.warn("meal-plan", "dropping corrupted plan row", { id: r.id, error: String(err) });
+            supabase.from("meal_plans").delete().eq("id", r.id).then(() => {});
             continue;
           }
           if (wasString) {
             // Валидный JSON, но сохранённый как строка, а не объект — чиним
             // на месте, чтобы не парсить заново при каждом открытии экрана.
-            (supabase as any).from("meal_plans").update({ plan }).eq("id", r.id).then(() => {});
+            supabase.from("meal_plans").update({ plan }).eq("id", r.id).then(() => {});
           }
-          rows.push({ id: r.id, label: r.label ?? "Неделя 1", calories: r.calories, goal: r.goal, plan });
+          rows.push({ id: r.id, label: r.label ?? "Неделя 1", calories: r.calories, goal: r.goal as PlanRow["goal"], plan });
         }
 
         if (rows.length === 0) { setCreating(true); return; }
         setPlans(rows);
-        const activeIds = new Set(data.filter((r: any) => r.is_active).map((r: any) => r.id));
+        const activeIds = new Set(data.filter((r) => r.is_active).map((r) => r.id));
         const active = rows.find(r => activeIds.has(r.id)) ?? rows[0];
         setActiveId(active.id);
         setCalories(String(active.calories));
@@ -347,14 +349,15 @@ export default function MealPlanScreen() {
     (async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
-      const { data } = await (supabase as any).from("profiles").select("daily_calories_goal,goal").eq("id", user.id).single();
+      const { data } = await supabase.from("profiles").select("daily_calories_goal,goal").eq("id", user.id).single();
       if (data?.daily_calories_goal) setCalories(String(data.daily_calories_goal));
-      if (data?.goal && ["lose_weight","gain_muscle","maintain"].includes(data.goal)) setGoal(data.goal);
+      if (data?.goal && ["lose_weight","gain_muscle","maintain"].includes(data.goal)) setGoal(data.goal as "lose_weight" | "gain_muscle" | "maintain");
     })();
   }, [creating]));
 
   function handleAiError(e: any) {
     const msg: string = e?.message ?? String(e);
+    if (!msg.startsWith("LIMIT:")) logger.warn("meal-plan", "AI call failed", { error: msg });
     if (msg.startsWith("LIMIT:")) {
       Alert.alert(
         ru ? "Лимит исчерпан" : "Daily limit",
@@ -366,7 +369,7 @@ export default function MealPlanScreen() {
   }
 
   async function updatePlanRow(id: string, newPlan: Plan) {
-    await (supabase as any).from("meal_plans").update({ plan: newPlan, updated_at: new Date().toISOString() }).eq("id", id);
+    await supabase.from("meal_plans").update({ plan: newPlan, updated_at: new Date().toISOString() }).eq("id", id);
   }
 
   async function generate() {
@@ -383,13 +386,16 @@ export default function MealPlanScreen() {
       if (!userId) return;
       const label = ru ? `Неделя ${plans.length + 1}` : `Week ${plans.length + 1}`;
       await deactivateOthers(userId);
-      const { data: inserted, error } = await (supabase as any)
+      const { data: inserted, error } = await supabase
         .from("meal_plans")
         .insert({ user_id: userId, calories: kcal, goal, lang, plan: data, label, is_active: true })
         .select("id, label, calories, goal, plan")
         .single();
       if (error || !inserted) throw new Error(error?.message ?? "insert failed");
-      const row: PlanRow = { id: inserted.id, label: inserted.label, calories: inserted.calories, goal: inserted.goal, plan: inserted.plan };
+      const row: PlanRow = {
+        id: inserted.id, label: inserted.label, calories: inserted.calories,
+        goal: inserted.goal as PlanRow["goal"], plan: inserted.plan as unknown as Plan,
+      };
       setPlans(prev => [...prev, row]);
       setActiveId(row.id);
       setCreating(false);
@@ -410,7 +416,7 @@ export default function MealPlanScreen() {
     const userId = await getUserId();
     if (!userId) return;
     await deactivateOthers(userId);
-    await (supabase as any).from("meal_plans").update({ is_active: true }).eq("id", id);
+    await supabase.from("meal_plans").update({ is_active: true }).eq("id", id);
   }
 
   function startCreatingNew() {
@@ -429,7 +435,7 @@ export default function MealPlanScreen() {
           text: ru ? "Удалить" : "Delete",
           style: "destructive",
           onPress: async () => {
-            await (supabase as any).from("meal_plans").delete().eq("id", id);
+            await supabase.from("meal_plans").delete().eq("id", id);
             const remainingPlans = plans.filter(p => p.id !== id);
             setPlans(remainingPlans);
             if (activeId !== id) return;
@@ -438,7 +444,7 @@ export default function MealPlanScreen() {
               setActiveId(next.id);
               setCalories(String(next.calories));
               setGoal(next.goal);
-              await (supabase as any).from("meal_plans").update({ is_active: true }).eq("id", next.id);
+              await supabase.from("meal_plans").update({ is_active: true }).eq("id", next.id);
             } else {
               setActiveId(null);
               startCreatingNew();
@@ -460,7 +466,8 @@ export default function MealPlanScreen() {
       });
       const newPlan: Plan = { plan: activePlan.plan.plan.map((d, i) => i === dayIndex ? { ...d, meals: res.meals, day_total: res.day_total } : d) };
       setPlans(prev => prev.map(p => p.id === activePlan.id ? { ...p, plan: newPlan } : p));
-      updatePlanRow(activePlan.id, newPlan).catch(() => {});
+      updatePlanRow(activePlan.id, newPlan).catch((err) =>
+        logger.warn("meal-plan", "updatePlanRow failed", { error: String(err) }));
       refreshRemaining();
     } catch (e: any) {
       handleAiError(e);
@@ -482,7 +489,8 @@ export default function MealPlanScreen() {
       const newMeals = day.meals.map((m, i) => i === mealIndex ? { type: res.type, name: res.name, ingredients: res.ingredients, steps: res.steps, nutrition: res.nutrition } : m);
       const newPlan: Plan = { plan: activePlan.plan.plan.map((d, i) => i === dayIndex ? { ...d, meals: newMeals, day_total: sumMacros(newMeals) } : d) };
       setPlans(prev => prev.map(p => p.id === activePlan.id ? { ...p, plan: newPlan } : p));
-      updatePlanRow(activePlan.id, newPlan).catch(() => {});
+      updatePlanRow(activePlan.id, newPlan).catch((err) =>
+        logger.warn("meal-plan", "updatePlanRow failed", { error: String(err) }));
       refreshRemaining();
     } catch (e: any) {
       handleAiError(e);

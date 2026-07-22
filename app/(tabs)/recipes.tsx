@@ -15,6 +15,7 @@ import { useSettings } from "../../lib/settings-context";
 import { supabase } from "../../lib/supabase";
 import { edgeErrorBody, isTransientInvokeError } from "../../lib/edge-error";
 import { track } from "../../lib/track";
+import { logger } from "../../lib/logger";
 import { mealLabel } from "../../lib/meal-label";
 import { useAiRemaining } from "../../hooks/use-ai-remaining";
 import { useVoiceInput } from "../../hooks/use-voice-input";
@@ -260,13 +261,15 @@ export default function RecipesScreen() {
       setResult(res);
       track("ai_chef_used", { mode });
       refreshRemaining();
-      AsyncStorage.setItem(LAST_RESULT_KEY, JSON.stringify({ mode, ingredients, result: res } as StoredChefResult)).catch(() => {});
+      AsyncStorage.setItem(LAST_RESULT_KEY, JSON.stringify({ mode, ingredients, result: res } as StoredChefResult))
+        .catch((err) => logger.warn("recipes", "caching last AI Chef result failed", { error: String(err) }));
     } catch (e: any) {
       const msg: string = e?.message ?? String(e);
       if (msg.startsWith("LIMIT:")) {
         Alert.alert(ru ? "Лимит исчерпан" : "Daily limit reached",
           ru ? `Сегодня доступно ${msg.slice(6)} запросов. Приходи завтра!` : `You've used ${msg.slice(6)} requests today. Come back tomorrow!`);
       } else {
+        logger.warn("recipes", "AI Chef call failed", { error: msg });
         Alert.alert(ru ? "Ошибка" : "Error", msg);
       }
     } finally { setLoading(false); }

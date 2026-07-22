@@ -36,15 +36,40 @@ Deno.serve(async (req: Request) => {
       return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: corsHeaders });
     }
 
-    // Удаляем файлы из Storage (progress photos)
-    const { data: photos } = await supabaseAdmin.storage
-      .from("progress-photos")
-      .list(user.id);
-    if (photos?.length) {
-      await supabaseAdmin.storage
+    // Удаляем файлы из Storage (progress photos). list() отдаёт максимум 100
+    // файлов за раз (дефолтный limit) — без пагинации у пользователя с
+    // историей больше 100 фото прогресса часть файлов молча оставалась бы
+    // висеть в bucket после "удаления" аккаунта.
+    const PAGE_SIZE = 100;
+    let removedPhotos = 0;
+    let listErrored   = false;
+    for (let offset = 0; ; offset += PAGE_SIZE) {
+      const { data: photos, error: listError } = await supabaseAdmin.storage
         .from("progress-photos")
-        .remove(photos.map((p: any) => `${user.id}/${p.name}`));
+        .list(user.id, { limit: PAGE_SIZE, offset });
+      if (listError) {
+        listErrored = true;
+        console.error("[delete-account] storage list error:", listError.message);
+        break;
+      }
+      if (!photos?.length) break;
+
+      const paths = photos.map((p: any) => `${user.id}/${p.name}`);
+      const { data: removed, error: removeError } = await supabaseAdmin.storage
+        .from("progress-photos")
+        .remove(paths);
+      if (removeError) {
+        listErrored = true;
+        console.error("[delete-account] storage remove error:", removeError.message);
+      } else {
+        removedPhotos += removed?.length ?? 0;
+      }
+
+      if (photos.length < PAGE_SIZE) break;
     }
+    console.log(
+      `[delete-account] user=${user.id} removedPhotos=${removedPhotos} storageCleanupErrors=${listErrored}`,
+    );
 
     // Удаляем auth user — CASCADE удалит все связанные данные в БД
     const { error: deleteError } = await supabaseAdmin.auth.admin.deleteUser(user.id);
@@ -53,6 +78,7 @@ Deno.serve(async (req: Request) => {
       return new Response(JSON.stringify({ error: "Internal server error" }), { status: 500, headers: corsHeaders });
     }
 
+    console.log(`[delete-account] user=${user.id} account deleted successfully`);
     return new Response(JSON.stringify({ success: true }), { headers: corsHeaders });
 
   } catch (err: any) {

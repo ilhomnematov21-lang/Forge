@@ -8,7 +8,7 @@ export function useWorkoutStreak() {
   return useQuery({
     queryKey: ["workout_streak", user?.id],
     queryFn: async () => {
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from("workouts")
         .select("started_at")
         .eq("user_id", user!.id)
@@ -16,7 +16,7 @@ export function useWorkoutStreak() {
         .order("started_at", { ascending: false })
         .limit(90);
       if (error) throw error;
-      return calcStreak(((data ?? []) as { started_at: string }[]).map((w) => w.started_at));
+      return calcStreak((data ?? []).map((w) => w.started_at));
     },
     enabled: !!user?.id,
     staleTime: 5 * 60 * 1000,

@@ -117,24 +117,56 @@ export async function getAuthenticatedClients(
 // Остаток считается как limit минус число строк ai_usage с начала текущих
 // суток — это скользящее окно, а не убывающий баланс, поэтому неиспользованные
 // запросы не переносятся на следующий день и не накапливаются: в 00:00 счётчик
-// count естественным образом обнуляется (начало окна сдвигается), а remaining
+// естественным образом обнуляется (начало окна сдвигается), а remaining
 // возвращается к limit.
-export async function checkDailyLimit(
+//
+// Раньше это был отдельный check (здесь), а фактическая запись использования
+// (logUsage) происходила асинхронно ПОСЛЕ медленного вызова LLM — окно между
+// ними позволяло двум параллельным запросам от одного юзера оба пройти check
+// до того, как любой из них успевал что-то записать (TOCTOU race). Теперь
+// check и insert — один атомарный RPC (check_and_increment_ai_usage,
+// сериализован advisory-локом на стороне БД, см. миграцию 20260722000000).
+// Слот резервируется ДО вызова LLM; если сам вызов LLM потом падает,
+// вызывающий код обязан откатить его через releaseUsageSlot, иначе неудачные
+// попытки будут напрасно жечь дневной лимit пользователя.
+export interface UsageReservation {
+  allowed:   boolean;
+  used:      number;
+  remaining: number;
+  usageId:   string | null;
+}
+
+export async function reserveUsageSlot(
   supabaseAdmin: DbClient,
   userId: string,
   feature: string,
   limit: number,
-): Promise<{ over: boolean; used: number; remaining: number }> {
-  const todayStart = new Date();
-  todayStart.setHours(0, 0, 0, 0);
-  const { count } = await supabaseAdmin
-    .from("ai_usage")
-    .select("id", { count: "exact", head: true })
-    .eq("user_id", userId)
-    .eq("feature", feature)
-    .gte("created_at", todayStart.toISOString());
-  const used = count ?? 0;
-  return { over: used >= limit, used, remaining: Math.max(0, limit - used) };
+): Promise<UsageReservation> {
+  const { data, error } = await supabaseAdmin.rpc("check_and_increment_ai_usage", {
+    p_user_id:     userId,
+    p_feature:     feature,
+    p_daily_limit: limit,
+  });
+  if (error) {
+    console.error(`[reserveUsageSlot] rpc failed for ${feature}:`, error.message);
+    // Fail closed — если проверить лимит нельзя, не пускаем запрос к платному LLM.
+    return { allowed: false, used: limit, remaining: 0, usageId: null };
+  }
+  const row = Array.isArray(data) ? data[0] : data;
+  return {
+    allowed:   !!row?.allowed,
+    used:      row?.used ?? limit,
+    remaining: row?.remaining ?? 0,
+    usageId:   row?.usage_id ?? null,
+  };
+}
+
+// Откатывает резерв, если сам вызов LLM не удался — неудачная попытка не
+// должна списываться с дневного лимита пользователя. Fire-and-forget:
+// вызывающий код уже отдал ответ клиенту, ждать здесь нечего.
+export function releaseUsageSlot(supabaseAdmin: DbClient, usageId: string | null): void {
+  if (!usageId) return;
+  supabaseAdmin.from("ai_usage").delete().eq("id", usageId).then(() => {});
 }
 
 // ─── Cache ────────────────────────────────────────────────────────────────────
@@ -463,13 +495,4 @@ export async function streamLLM(
   });
 
   return { stream: readable };
-}
-
-// ─── Usage logging ────────────────────────────────────────────────────────────
-export async function logUsage(
-  supabaseAdmin: DbClient,
-  userId: string,
-  feature: string,
-): Promise<void> {
-  await supabaseAdmin.from("ai_usage").insert({ user_id: userId, feature });
 }

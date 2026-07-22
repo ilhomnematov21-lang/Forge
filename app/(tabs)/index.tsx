@@ -457,7 +457,7 @@ export default function DashboardScreen() {
           {lang === "ru" ? "Цитата дня" : "Quote of the day"}
         </Text>
         <Text style={{ fontFamily: "Newsreader_400Regular_Italic", fontSize: 15, lineHeight: 22, color: S.text }}>
-          "{quote.text}"
+          &ldquo;{quote.text}&rdquo;
         </Text>
         <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: S.muted, marginTop: 10 }}>
           — {quote.author}

@@ -1,13 +1,15 @@
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+
 export type Goal         = "lose_weight" | "gain_muscle" | "maintain";
 
-export interface ProgramDayExercise {
+export type ProgramDayExercise = {
   name:         string;
   muscleGroup:  string;
   defaultSets:  number;
   defaultReps:  string;
-}
+};
 
-export interface ProgramDay {
+export type ProgramDay = {
   id:          string;
   program_id:  string;
   day_number:  number;
@@ -16,9 +18,9 @@ export interface ProgramDay {
   focus:       string | null;
   exercises:   ProgramDayExercise[];
   created_at:  string;
-}
+};
 
-export interface UserProgramProgress {
+export type UserProgramProgress = {
   id:                 string;
   user_id:            string;
   program_id:         string;
@@ -28,11 +30,11 @@ export interface UserProgramProgress {
   is_active:          boolean;
   last_activity_at:   string;
   created_at:         string;
-}
+};
 export type MealType = "breakfast" | "lunch" | "dinner" | "snack";
 export type ActivityLevel = "sedentary" | "lightly_active" | "moderately_active" | "very_active" | "extra_active";
 
-export interface Profile {
+export type Profile = {
   id: string;
   name: string | null;
   avatar_url: string | null;
@@ -50,9 +52,9 @@ export interface Profile {
   consent_at: string | null;
   health_consent_at: string | null;
   created_at: string;
-}
+};
 
-export interface Exercise {
+export type Exercise = {
   id: string;
   name: string;
   muscle_group: string;
@@ -60,9 +62,9 @@ export interface Exercise {
   is_custom: boolean;
   user_id: string | null;
   created_at: string;
-}
+};
 
-export interface Workout {
+export type Workout = {
   id: string;
   user_id: string;
   title: string;
@@ -71,16 +73,16 @@ export interface Workout {
   finished_at: string | null;
   duration_seconds: number | null;
   created_at: string;
-}
+};
 
-export interface WorkoutExercise {
+export type WorkoutExercise = {
   id: string;
   workout_id: string;
   exercise_id: string;
   order_index: number;
-}
+};
 
-export interface WorkoutSet {
+export type WorkoutSet = {
   id: string;
   workout_exercise_id: string;
   set_number: number;
@@ -90,57 +92,57 @@ export interface WorkoutSet {
   completed: boolean;
   tag: "normal" | "warmup" | "failure" | "dropset";
   created_at: string;
-}
+};
 
-export interface WaterLog {
+export type WaterLog = {
   id: string;
   user_id: string;
   amount_ml: number;
   logged_at: string;
   created_at: string;
-}
+};
 
-export interface TemplateExercise {
+export type TemplateExercise = {
   name:        string;
   muscleGroup: string;
   defaultSets: number;
-}
+};
 
-export interface PlannedWorkout {
+export type PlannedWorkout = {
   id: string;
   user_id: string;
   source: string;
   title: string | null;
   exercises: TemplateExercise[];
   created_at: string;
-}
+};
 
-export interface WorkoutTemplate {
+export type WorkoutTemplate = {
   id:         string;
   user_id:    string;
   title:      string;
   exercises:  TemplateExercise[];
   created_at: string;
-}
+};
 
-export interface PersonalRecord {
+export type PersonalRecord = {
   id:            string;
   user_id:       string;
   exercise_name: string;
   weight_kg:     number;
   reps:          number;
   one_rm:        number;
-  created_at:    string;
-}
+  achieved_at:   string;
+};
 
-export interface UserAchievement {
+export type UserAchievement = {
   id:         string;
   user_id:    string;
   key:        string;
   created_at: string;
-}
+};
 
-export interface FoodLog {
+export type FoodLog = {
   id: string;
   user_id: string;
   food_name: string;
@@ -152,18 +154,18 @@ export interface FoodLog {
   meal_type: MealType;
   logged_at: string;
   created_at: string;
-}
+};
 
-export interface BodyLog {
+export type BodyLog = {
   id: string;
   user_id: string;
   weight_kg: number;
   logged_at: string;
   notes: string | null;
   created_at: string;
-}
+};
 
-export interface BodyMeasurement {
+export type BodyMeasurement = {
   id:          string;
   user_id:     string;
   logged_at:   string;
@@ -176,9 +178,9 @@ export interface BodyMeasurement {
   calves_cm:   number | null;
   notes:       string | null;
   created_at:  string;
-}
+};
 
-export interface SharedFood {
+export type SharedFood = {
   id: string;
   name: string;
   calories_100g: number;
@@ -189,7 +191,60 @@ export interface SharedFood {
   added_by: string | null;
   use_count: number;
   created_at: string;
-}
+};
+
+export type AiUsage = {
+  id: string;
+  user_id: string;
+  feature: string;
+  created_at: string;
+};
+
+export type ProgressPhoto = {
+  id: string;
+  user_id: string;
+  storage_path: string;
+  taken_at: string;
+  note: string | null;
+};
+
+export type HealthLog = {
+  id: string;
+  user_id: string;
+  type: string;
+  value: number;
+  source: string;
+  logged_at: string;
+};
+
+export type AnalyticsEvent = {
+  id: string;
+  user_id: string;
+  event: string;
+  meta: Json | null;
+  created_at: string;
+};
+
+export type MealPlan = {
+  id: string;
+  user_id: string;
+  calories: number;
+  goal: string;
+  lang: string;
+  plan: Json;
+  label: string;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type CoachMessage = {
+  id: string;
+  user_id: string;
+  role: "user" | "assistant";
+  content: string;
+  created_at: string;
+};
 
 type TableDef<Row, Insert, Update> = {
   Row:           Row;
@@ -204,9 +259,17 @@ type TableDef<Row, Insert, Update> = {
   }[];
 };
 
+type FunctionDef<Args, Returns> = {
+  Args: Args;
+  Returns: Returns;
+};
+
 // Тип для Supabase createClient<Database>
 // Формат соответствует выводу `supabase gen types typescript` (TS 6 + supabase-js 2.x требуют
 // наличия Relationships, Views, Functions, Enums, CompositeTypes — иначе Insert/Update → never).
+// ВАЖНО: Row/Insert/Update должны быть построены из `type` (object literal), а не `interface` —
+// interface без индексной сигнатуры не проходит `extends Record<string, unknown>` в условных типах,
+// из-за чего supabase-js молча резолвит Schema в `never`, и .update()/.insert() ловят TS2345.
 export type Database = {
   public: {
     Tables: {
@@ -277,8 +340,8 @@ export type Database = {
       >;
       personal_records: TableDef<
         PersonalRecord,
-        Omit<PersonalRecord, "id" | "created_at"> & { id?: string; created_at?: string },
-        Partial<Omit<PersonalRecord, "id" | "user_id" | "created_at">>
+        Omit<PersonalRecord, "id" | "achieved_at"> & { id?: string; achieved_at?: string },
+        Partial<Omit<PersonalRecord, "id" | "user_id" | "achieved_at">>
       >;
       user_achievements: TableDef<
         UserAchievement,
@@ -290,8 +353,47 @@ export type Database = {
         Omit<BodyMeasurement, "id" | "created_at"> & { id?: string; created_at?: string },
         Partial<Omit<BodyMeasurement, "id" | "user_id" | "created_at">>
       >;
+      ai_usage: TableDef<
+        AiUsage,
+        Omit<AiUsage, "id" | "created_at"> & { id?: string; created_at?: string },
+        Partial<Omit<AiUsage, "id" | "user_id" | "created_at">>
+      >;
+      progress_photos: TableDef<
+        ProgressPhoto,
+        Omit<ProgressPhoto, "id"> & { id?: string },
+        Partial<Omit<ProgressPhoto, "id" | "user_id">>
+      >;
+      health_logs: TableDef<
+        HealthLog,
+        Omit<HealthLog, "id"> & { id?: string },
+        Partial<Omit<HealthLog, "id" | "user_id">>
+      >;
+      analytics_events: TableDef<
+        AnalyticsEvent,
+        Omit<AnalyticsEvent, "id" | "created_at"> & { id?: string; created_at?: string },
+        Partial<Omit<AnalyticsEvent, "id" | "user_id" | "created_at">>
+      >;
+      meal_plans: TableDef<
+        MealPlan,
+        Omit<MealPlan, "id" | "created_at" | "updated_at"> & { id?: string; created_at?: string; updated_at?: string },
+        Partial<Omit<MealPlan, "id" | "user_id">>
+      >;
+      coach_messages: TableDef<
+        CoachMessage,
+        Omit<CoachMessage, "id" | "created_at"> & { id?: string; created_at?: string },
+        Partial<Omit<CoachMessage, "id" | "user_id" | "created_at">>
+      >;
     };
-    Views:     Record<string, never>;
-    Functions: Record<string, never>;
+    Views: Record<string, never>;
+    Functions: {
+      finish_workout: FunctionDef<
+        {
+          p_workout: Json;
+          p_workout_exercises: Json;
+          p_workout_sets: Json;
+        },
+        string
+      >;
+    };
   };
 };
