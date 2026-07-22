@@ -1,5 +1,7 @@
 import { createQueryBuilderMock } from "./test-utils/supabase-query-mock";
 
+import { track } from "./track";
+
 const mockGetUser = jest.fn();
 const mockFrom = jest.fn();
 
@@ -9,8 +11,6 @@ jest.mock("./supabase", () => ({
     from: (...args: any[]) => mockFrom(...args),
   },
 }));
-
-import { track } from "./track";
 
 describe("track", () => {
   beforeEach(() => {

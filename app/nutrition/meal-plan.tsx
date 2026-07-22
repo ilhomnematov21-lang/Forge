@@ -353,7 +353,7 @@ export default function MealPlanScreen() {
       if (data?.daily_calories_goal) setCalories(String(data.daily_calories_goal));
       if (data?.goal && ["lose_weight","gain_muscle","maintain"].includes(data.goal)) setGoal(data.goal as "lose_weight" | "gain_muscle" | "maintain");
     })();
-  }, [creating]));
+  }, [creating, calories]));
 
   function handleAiError(e: any) {
     const msg: string = e?.message ?? String(e);

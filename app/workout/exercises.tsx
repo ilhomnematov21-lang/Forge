@@ -2,9 +2,9 @@ import { View, Text, ScrollView, TouchableOpacity } from "react-native";
 import { router, useLocalSearchParams, Stack } from "expo-router";
 import {
   Barbell, Flame, PersonSimpleRun, SunHorizon, Heartbeat,
-  Leaf, Lightning, Heart, ArrowsOut, ArrowsOutSimple, Flower,
+  Leaf, Lightning, Heart, ArrowsOut, ArrowsOutSimple,
 } from "phosphor-react-native";
-import { getExercisesByGroup, MUSCLE_GROUP_CONFIG, MUSCLE_GROUP_EN } from "../../lib/exercise-data";
+import { getExercisesByGroup, MUSCLE_GROUP_EN } from "../../lib/exercise-data";
 import { useSettings } from "../../lib/settings-context";
 
 const GROUP_ACCENT: Record<string, string> = {

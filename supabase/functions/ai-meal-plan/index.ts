@@ -192,21 +192,21 @@ Deno.serve(async (req: Request) => {
         }, "ai-meal-plan");
 
         if (llmError || !llmData) {
-          releaseUsageSlot(supabaseAdmin, reservation.usageId);
+          await releaseUsageSlot(supabaseAdmin, reservation.usageId);
           return { error: llmError ?? "AI service error" };
         }
 
         const text: string = llmData.text ?? "";
         const match = text.match(/\{[\s\S]*\}/);
         if (!match) {
-          releaseUsageSlot(supabaseAdmin, reservation.usageId);
+          await releaseUsageSlot(supabaseAdmin, reservation.usageId);
           return { error: "Model did not return JSON" };
         }
         let result: unknown;
         try {
           result = JSON.parse(match[0]);
         } catch {
-          releaseUsageSlot(supabaseAdmin, reservation.usageId);
+          await releaseUsageSlot(supabaseAdmin, reservation.usageId);
           return { error: "Model did not return valid JSON" };
         }
 
@@ -238,21 +238,21 @@ Deno.serve(async (req: Request) => {
       }, "ai-meal-plan");
 
       if (llmError || !llmData) {
-        releaseUsageSlot(supabaseAdmin, genReservation.usageId);
+        await releaseUsageSlot(supabaseAdmin, genReservation.usageId);
         return { error: llmError ?? "AI service error" };
       }
 
       const text: string = llmData.text ?? "";
       const match = text.match(/\{[\s\S]*\}/);
       if (!match) {
-        releaseUsageSlot(supabaseAdmin, genReservation.usageId);
+        await releaseUsageSlot(supabaseAdmin, genReservation.usageId);
         return { error: "Model did not return JSON" };
       }
       let result: unknown;
       try {
         result = JSON.parse(match[0]);
       } catch {
-        releaseUsageSlot(supabaseAdmin, genReservation.usageId);
+        await releaseUsageSlot(supabaseAdmin, genReservation.usageId);
         return { error: "Model did not return valid JSON" };
       }
 

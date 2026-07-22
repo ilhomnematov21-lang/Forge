@@ -2,7 +2,7 @@ import { ScrollView, View, Text, TouchableOpacity } from "react-native";
 import { router } from "expo-router";
 import {
   Robot, Wrench, Lightning, ClockCounterClockwise,
-  Files, Trophy, ArrowRight, CaretRight,
+  Files, Trophy, CaretRight,
   Barbell, Flame, PersonSimpleRun, SunHorizon, Heartbeat, Flower, Leaf, Sparkle, Star,
   Heart, ArrowsOut, ArrowsOutSimple,
 } from "phosphor-react-native";

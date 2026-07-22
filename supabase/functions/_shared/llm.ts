@@ -94,7 +94,11 @@ export function streamedJsonResponse(
 }
 
 // ─── Auth ─────────────────────────────────────────────────────────────────────
-type DbClient = ReturnType<typeof createClient>;
+// Явно фиксируем Database-generic как `any` в обоих createClient(...): без
+// этого supabase-js подставляет свои дефолты по месту вызова, и они не
+// совпадают между собой (TS2322), а .from()/.rpc() без известной схемы
+// типизируются как `never` (TS2339/TS2345/TS2353).
+type DbClient = ReturnType<typeof createClient<any>>;
 
 export async function getAuthenticatedClients(
   req: Request,
@@ -102,15 +106,15 @@ export async function getAuthenticatedClients(
   const authHeader = req.headers.get("Authorization");
   if (!authHeader) return null;
 
-  const supabaseAdmin = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
-  const supabaseUser  = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  const supabaseAdmin = createClient<any>(SUPABASE_URL, SUPABASE_SERVICE_KEY);
+  const supabaseUser  = createClient<any>(SUPABASE_URL, SUPABASE_ANON_KEY, {
     global: { headers: { Authorization: authHeader } },
   });
 
   const { data: { user }, error } = await supabaseUser.auth.getUser();
   if (error || !user) return null;
 
-  return { user: user as { id: string; [k: string]: unknown }, supabaseAdmin };
+  return { user: user as unknown as { id: string; [k: string]: unknown }, supabaseAdmin };
 }
 
 // ─── Rate limit ───────────────────────────────────────────────────────────────
@@ -162,11 +166,16 @@ export async function reserveUsageSlot(
 }
 
 // Откатывает резерв, если сам вызов LLM не удался — неудачная попытка не
-// должна списываться с дневного лимита пользователя. Fire-and-forget:
-// вызывающий код уже отдал ответ клиенту, ждать здесь нечего.
-export function releaseUsageSlot(supabaseAdmin: DbClient, usageId: string | null): void {
+// должна списываться с дневного лимита пользователя. Await'ится и логирует
+// ошибку: раньше это был fire-and-forget вызов (`.then(() => {})`), из-за
+// чего сбой самого отката (например, RLS/сетевая ошибка) проходил незамеченным
+// — пользователь молча терял слот дневного лимита за неудачную попытку.
+export async function releaseUsageSlot(supabaseAdmin: DbClient, usageId: string | null): Promise<void> {
   if (!usageId) return;
-  supabaseAdmin.from("ai_usage").delete().eq("id", usageId).then(() => {});
+  const { error } = await supabaseAdmin.from("ai_usage").delete().eq("id", usageId);
+  if (error) {
+    console.error("[releaseUsageSlot] failed to release usage slot:", usageId, error.message);
+  }
 }
 
 // ─── Cache ────────────────────────────────────────────────────────────────────
@@ -386,7 +395,9 @@ export async function streamLLM(
   // ok=false — стрим оборвался (сетевая ошибка/таймаут ИЛИ клиент
   // отключился/отменил запрос до завершения) — вызывающий код не должен
   // списывать дневной лимит и сохранять пустой/обрезанный ответ за такой вызов.
-  onDone: (fullText: string, ok: boolean) => void,
+  // Может быть async (например, чтобы await'ить releaseUsageSlot) — стрим
+  // ждёт её завершения перед тем, как отпустить контроллер.
+  onDone: (fullText: string, ok: boolean) => void | Promise<void>,
   logTag = "streamLLM",
 ): Promise<{ stream: ReadableStream<Uint8Array> }> {
   const model = hasImage(opts.messages) ? VISION_MODEL : MODEL;
@@ -484,7 +495,7 @@ export async function streamLLM(
         clearTimeout(timeoutId);
         clearInterval(heartbeat);
         controller.close();
-        onDone(fullText, ok);
+        await onDone(fullText, ok);
       }
     },
     cancel() {

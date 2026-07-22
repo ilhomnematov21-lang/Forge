@@ -16,7 +16,9 @@ describe("notifications (web — all scheduling is a no-op)", () => {
   beforeAll(() => {
     jest.resetModules();
     (Platform as any).OS = "web";
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- нужен require после jest.resetModules() для свежего инстанса модуля
     Notifications = require("expo-notifications");
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- нужен require после jest.resetModules() для свежего инстанса модуля
     mod = require("./notifications");
   });
 
@@ -44,7 +46,9 @@ describe("notifications (native)", () => {
   beforeAll(() => {
     jest.resetModules();
     (Platform as any).OS = "ios";
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- нужен require после jest.resetModules() для свежего инстанса модуля
     Notifications = require("expo-notifications");
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- нужен require после jest.resetModules() для свежего инстанса модуля
     mod = require("./notifications");
   });
 

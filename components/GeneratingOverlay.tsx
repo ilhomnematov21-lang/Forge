@@ -121,7 +121,7 @@ export function GeneratingOverlay({ visible }: { visible: boolean }) {
     }, 10000);
 
     return () => clearInterval(interval);
-  }, [visible]);
+  }, [visible, opacity]);
 
   if (!visible) return null;
 

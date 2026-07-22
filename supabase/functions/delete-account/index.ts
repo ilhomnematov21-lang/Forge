@@ -40,13 +40,17 @@ Deno.serve(async (req: Request) => {
     // файлов за раз (дефолтный limit) — без пагинации у пользователя с
     // историей больше 100 фото прогресса часть файлов молча оставалась бы
     // висеть в bucket после "удаления" аккаунта.
+    //
+    // offset всегда 0: список в bucket "сжимается" после каждого remove(),
+    // поэтому инкремент offset пропускал бы файлы, сдвинувшиеся на освободившиеся
+    // позиции — часть файлов из середины никогда бы не попала под удаление.
     const PAGE_SIZE = 100;
     let removedPhotos = 0;
     let listErrored   = false;
-    for (let offset = 0; ; offset += PAGE_SIZE) {
+    for (;;) {
       const { data: photos, error: listError } = await supabaseAdmin.storage
         .from("progress-photos")
-        .list(user.id, { limit: PAGE_SIZE, offset });
+        .list(user.id, { limit: PAGE_SIZE, offset: 0 });
       if (listError) {
         listErrored = true;
         console.error("[delete-account] storage list error:", listError.message);
@@ -61,9 +65,9 @@ Deno.serve(async (req: Request) => {
       if (removeError) {
         listErrored = true;
         console.error("[delete-account] storage remove error:", removeError.message);
-      } else {
-        removedPhotos += removed?.length ?? 0;
+        break;
       }
+      removedPhotos += removed?.length ?? 0;
 
       if (photos.length < PAGE_SIZE) break;
     }

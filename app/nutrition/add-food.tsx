@@ -1,7 +1,7 @@
 import { useState } from "react";
 import {
   View, Text, TextInput, TouchableOpacity,
-  ScrollView, ActivityIndicator,
+  ScrollView,
 } from "react-native";
 import { router, useLocalSearchParams, Stack } from "expo-router";
 import { track } from "../../lib/track";

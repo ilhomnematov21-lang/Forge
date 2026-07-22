@@ -81,7 +81,7 @@ export function AnimatedTabIcon({
         bounciness: 16,
       }),
     ]).start();
-  }, [focused]);
+  }, [focused, scale]);
 
   return (
     <Animated.View style={{ transform: [{ scale }] }}>

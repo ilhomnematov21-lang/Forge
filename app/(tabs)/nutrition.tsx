@@ -10,7 +10,6 @@ import { Plus, CalendarBlank, CaretLeft, CaretRight, Drop, Coffee, ForkKnife, Mo
 import { useSettings } from "../../lib/settings-context";
 import { useProfile } from "../../hooks/use-profile";
 import { useFoodLogs, useWaterLogs, useDeleteFoodLog, useAddWaterLog, useDeleteWaterLog } from "../../hooks/use-nutrition-logs";
-import type { FoodLog } from "../../types/database";
 
 // ─── Date helpers ─────────────────────────────────────────────────────────────
 function dateKey(d: Date) {
@@ -237,7 +236,7 @@ export default function NutritionScreen() {
       tension: 60,
       friction: 8,
     }).start();
-  }, [waterPct, waterBarW]);
+  }, [waterPct, waterBarW, waterAnimPx]);
 
   const dateLabel = isToday
     ? (ru ? "Сегодня" : "Today")

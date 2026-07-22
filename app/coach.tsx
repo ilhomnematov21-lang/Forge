@@ -6,7 +6,7 @@ import {
 import { Alert } from "../components/ForgeAlert";
 import { Stack, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Robot, ChatCircle, CaretLeft, CaretDown, Microphone, Copy, Check } from "phosphor-react-native";
+import { Robot, ChatCircle, CaretLeft, CaretDown, Microphone, Check } from "phosphor-react-native";
 import * as Clipboard from "expo-clipboard";
 import { useSettings } from "../lib/settings-context";
 import { supabase, supabaseUrl, supabaseAnonKey } from "../lib/supabase";
@@ -220,7 +220,7 @@ export default function CoachScreen() {
     } finally {
       if (mountedRef.current) setLoading(false);
     }
-  }, [messages, loading, ru]);
+  }, [messages, loading, ru, refreshRemaining]);
 
   const quickPrompts = ru ? QUICK_RU : QUICK_EN;
 

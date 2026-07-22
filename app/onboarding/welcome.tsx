@@ -46,7 +46,6 @@ export default function WelcomeScreen() {
   }, []);
 
   const trimmed = name.trim();
-  const ru = lang === "ru";
 
   function proceed() {
     router.push({ pathname: "/onboarding/goal", params: { name: trimmed } });

@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { Platform } from "react-native";
 import * as SecureStore from "expo-secure-store";
+import { translate, type Lang, type TKey } from "./translations";
 
 async function getItem(key: string): Promise<string | null> {
   if (Platform.OS === "web") return localStorage.getItem(key);
@@ -10,7 +11,6 @@ function setItem(key: string, value: string): void {
   if (Platform.OS === "web") { localStorage.setItem(key, value); return; }
   SecureStore.setItemAsync(key, value);
 }
-import { translate, type Lang, type TKey } from "./translations";
 export type { Lang, TKey };
 
 export type Theme = "dark" | "light";

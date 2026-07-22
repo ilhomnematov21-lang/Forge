@@ -9,6 +9,7 @@ on:
 jobs:
   typecheck:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -20,6 +21,7 @@ jobs:
 
   lint:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -31,6 +33,7 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -38,13 +41,65 @@ jobs:
           node-version: "24"
           cache: npm
       - run: npm ci
-      - run: npm test -- --ci
+      - run: npm test -- --ci --forceExit --coverage
 
   deno-check:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - run: find supabase/functions -name '*.ts' -print0 | xargs -0 deno check
+      - run: find supabase/functions -name '*.ts' -print0 | xargs -0 deno check --config supabase/functions/deno.json
+
+  # Требует секрет SUPABASE_ACCESS_TOKEN в настройках репозитория (Settings →
+  # Secrets and variables → Actions) — персональный access-токен из
+  # supabase.com/dashboard/account/tokens. Без него `supabase gen types
+  # --project-id` не сможет авторизоваться и джоб будет падать вне зависимости
+  # от реального дрейфа схемы.
+  types-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: npm run gen:types
+      - run: |
+          if ! git diff --exit-code -- types/supabase-generated.ts; then
+            echo "::error::types/supabase-generated.ts не соответствует текущей схеме БД. Прогоните 'npm run gen:types' локально и закоммитьте изменения."
+            exit 1
+          fi
+
+  # Гоняется только если настроены тестовые аккаунты (см.
+  # supabase/tests/integration/README.md). `secrets`/`vars` недоступны в
+  # jobs.<id>.if — поэтому job всегда стартует, а фактический прогон
+  # пропускается на уровне step через env.*, если секреты не заданы.
+  integration-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+      SUPABASE_TEST_USER_A_EMAIL: ${{ secrets.SUPABASE_TEST_USER_A_EMAIL }}
+      SUPABASE_TEST_USER_A_PASSWORD: ${{ secrets.SUPABASE_TEST_USER_A_PASSWORD }}
+      SUPABASE_TEST_USER_B_EMAIL: ${{ secrets.SUPABASE_TEST_USER_B_EMAIL }}
+      SUPABASE_TEST_USER_B_PASSWORD: ${{ secrets.SUPABASE_TEST_USER_B_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        if: ${{ env.SUPABASE_TEST_USER_A_EMAIL != '' }}
+      - uses: actions/setup-node@v4
+        if: ${{ env.SUPABASE_TEST_USER_A_EMAIL != '' }}
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+        if: ${{ env.SUPABASE_TEST_USER_A_EMAIL != '' }}
+      - run: npm run test:integration
+        if: ${{ env.SUPABASE_TEST_USER_A_EMAIL != '' }}

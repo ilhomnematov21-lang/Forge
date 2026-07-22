@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import {
   View, Text, TextInput, TouchableOpacity, ScrollView,
   ActivityIndicator, KeyboardAvoidingView, Platform,
@@ -8,7 +8,7 @@ import { router, useLocalSearchParams, Stack } from "expo-router";
 import { MagnifyingGlass, X, Barcode, PencilSimple, CaretRight, CalendarCheck } from "phosphor-react-native";
 import { supabase } from "../../lib/supabase";
 import { useSettings } from "../../lib/settings-context";
-import { FOOD_DATABASE, CATEGORIES, searchLocal, getDisplayName, getDisplayCategory, type FoodItem } from "../../lib/food-database";
+import { FOOD_DATABASE, CATEGORIES, searchLocal, getDisplayName, type FoodItem } from "../../lib/food-database";
 import { searchSharedFoods, getPopularSharedFoods, upsertSharedFood } from "../../lib/shared-foods";
 import { mealLabel } from "../../lib/meal-label";
 import type { MealType } from "../../types/database";
@@ -34,6 +34,14 @@ function offToProduct(p: Record<string, unknown>): Product | null {
     fat_100g:      Math.round((n.fat_100g           ?? 0) * 10) / 10,
     carbs_100g:    Math.round((n.carbohydrates_100g ?? 0) * 10) / 10,
   };
+}
+
+async function fetchOFF(q: string): Promise<Product[]> {
+  const url = `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&action=process&json=1&page_size=30&sort_by=unique_scans_n`;
+  const res  = await fetch(url);
+  if (!res.ok) return [];
+  const json = await res.json() as { products?: Record<string, unknown>[] };
+  return (json.products ?? []).map(offToProduct).filter((p): p is Product => p !== null && p.calories_100g > 0);
 }
 
 // ─── Divider ─────────────────────────────────────────────────────────────────
@@ -100,6 +108,14 @@ function SearchTab({ mealType }: { mealType: string }) {
 
   useEffect(() => { getPopularSharedFoods(10).then(setPopularShared); }, []);
 
+  const runNetworkSearch = useCallback(async (q: string) => {
+    setSharedLoading(true); setOffLoading(true);
+    const [shared, off] = await Promise.allSettled([searchSharedFoods(q), fetchOFF(q)]);
+    setSharedResults(shared.status === "fulfilled" ? shared.value : []);
+    setOffResults(off.status === "fulfilled" ? off.value : []);
+    setSharedLoading(false); setOffLoading(false);
+  }, []);
+
   useEffect(() => {
     const filtered = searchLocal(query, lang);
     setLocalResults(selectedCategory && !query ? FOOD_DATABASE.filter((f) => f.category === selectedCategory) : filtered);
@@ -109,23 +125,7 @@ function SearchTab({ mealType }: { mealType: string }) {
     } else {
       setSharedResults([]); setOffResults([]);
     }
-  }, [query, selectedCategory]);
-
-  async function runNetworkSearch(q: string) {
-    setSharedLoading(true); setOffLoading(true);
-    const [shared, off] = await Promise.allSettled([searchSharedFoods(q), fetchOFF(q)]);
-    setSharedResults(shared.status === "fulfilled" ? shared.value : []);
-    setOffResults(off.status === "fulfilled" ? off.value : []);
-    setSharedLoading(false); setOffLoading(false);
-  }
-
-  async function fetchOFF(q: string): Promise<Product[]> {
-    const url = `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&action=process&json=1&page_size=30&sort_by=unique_scans_n`;
-    const res  = await fetch(url);
-    if (!res.ok) return [];
-    const json = await res.json() as { products?: Record<string, unknown>[] };
-    return (json.products ?? []).map(offToProduct).filter((p): p is Product => p !== null && p.calories_100g > 0);
-  }
+  }, [query, selectedCategory, lang, runNetworkSearch]);
 
   function openProduct(product: Product) {
     router.push({ pathname: "/nutrition/add-food", params: { meal_type: mealType, product: JSON.stringify(product) } });

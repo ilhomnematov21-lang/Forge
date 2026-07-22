@@ -1,12 +1,12 @@
 import { Platform } from "react-native";
 
+import * as SecureStore from "expo-secure-store";
+import { getSavedAccounts, saveAccount, removeAccount } from "./saved-accounts";
+
 jest.mock("expo-secure-store", () => ({
   getItemAsync: jest.fn(),
   setItemAsync: jest.fn(),
 }));
-
-import * as SecureStore from "expo-secure-store";
-import { getSavedAccounts, saveAccount, removeAccount } from "./saved-accounts";
 
 const mockGetItemAsync = SecureStore.getItemAsync as jest.Mock;
 const mockSetItemAsync = SecureStore.setItemAsync as jest.Mock;

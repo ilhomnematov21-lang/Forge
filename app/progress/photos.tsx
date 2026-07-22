@@ -37,7 +37,7 @@ export default function PhotosScreen() {
   const [preview,    setPreview]    = useState<Photo | null>(null);
   const [comparing,  setComparing]  = useState(false);
 
-  async function loadPhotos() {
+  const loadPhotos = useCallback(async () => {
     setLoading(true);
     try {
       const { data: { user } } = await supabase.auth.getUser();
@@ -73,9 +73,9 @@ export default function PhotosScreen() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [ru]);
 
-  useFocusEffect(useCallback(() => { loadPhotos(); }, []));
+  useFocusEffect(useCallback(() => { loadPhotos(); }, [loadPhotos]));
 
   async function pickAndUpload(source: "camera" | "gallery") {
     let result;

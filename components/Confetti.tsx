@@ -65,7 +65,7 @@ export function Confetti({ active }: { active: boolean }) {
     });
 
     Animated.parallel(anims).start();
-  }, [active]);
+  }, [active, particles]);
 
   if (!active) return null;
 

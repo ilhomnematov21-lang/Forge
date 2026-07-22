@@ -4,15 +4,17 @@ import {
 } from "react-native";
 import { Alert } from "../components/ForgeAlert";
 import { Stack } from "expo-router";
-let Print:   typeof import("expo-print")   | null = null;
-let Sharing: typeof import("expo-sharing") | null = null;
-try { Print   = require("expo-print");   } catch {}
-try { Sharing = require("expo-sharing");  } catch {}
 import { ForkKnife, Barbell, FileText, type Icon } from "phosphor-react-native";
 import { useSettings } from "../lib/settings-context";
 import { supabase } from "../lib/supabase";
 import { logger } from "../lib/logger";
 import { displayWorkoutTitle } from "../lib/workout-title";
+let Print:   typeof import("expo-print")   | null = null;
+let Sharing: typeof import("expo-sharing") | null = null;
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- необязательные модули, нужен синхронный require в try/catch
+try { Print   = require("expo-print");   } catch {}
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- необязательные модули, нужен синхронный require в try/catch
+try { Sharing = require("expo-sharing");  } catch {}
 
 type PhosphorIcon = Icon;
 

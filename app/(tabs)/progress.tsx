@@ -13,7 +13,6 @@ import { supabase } from "../../lib/supabase";
 import { useSettings } from "../../lib/settings-context";
 import { useProgressData } from "../../hooks/use-progress-data";
 import { useBodyMeasurements, type BodyMeasurementRow } from "../../hooks/use-body-measurements";
-import type { BodyLog, Workout } from "../../types/database";
 import { displayWorkoutTitle } from "../../lib/workout-title";
 
 type Period = "7d" | "30d" | "90d";
@@ -221,7 +220,7 @@ export default function ProgressScreen() {
   const [measHistoryOpen, setMeasHistory]  = useState(false);
 
   // ── Query ──
-  const { data, isLoading: loading, refetch } = useProgressData(period);
+  const { data, isLoading: loading } = useProgressData(period);
   const { data: measRows = [] }               = useBodyMeasurements();
 
   // ── Focus refetch ──

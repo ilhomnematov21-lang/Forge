@@ -6,6 +6,7 @@ import { useSettings } from "../../lib/settings-context";
 import { PROGRAMS } from "../../lib/programs-data";
 import { supabase } from "../../lib/supabase";
 import { getExerciseByName, getVideoSearchUrl, MUSCLE_GROUP_EN } from "../../lib/exercise-data";
+import type { ProgramDay, UserProgramProgress } from "../../types/database";
 
 // ── Translation dictionaries for program day titles and focus ─────────────────
 
@@ -204,7 +205,6 @@ function translateFocus(focus: string, lang: "ru" | "en"): string {
     return FOCUS_SEGMENT_EN[k] ?? k;
   }).join(" · ");
 }
-import type { ProgramDay, UserProgramProgress } from "../../types/database";
 
 export default function ProgramDetailScreen() {
   const { colors: S, lang } = useSettings();
@@ -221,7 +221,7 @@ export default function ProgramDetailScreen() {
   function toggleDay(dayId: string) {
     setExpandedDays(prev => {
       const next = new Set(prev);
-      next.has(dayId) ? next.delete(dayId) : next.add(dayId);
+      if (next.has(dayId)) next.delete(dayId); else next.add(dayId);
       return next;
     });
   }

@@ -2,13 +2,13 @@ import { renderHook, waitFor } from "@testing-library/react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
+import { useUser } from "./use-user";
+
 const mockGetUser = jest.fn();
 
 jest.mock("../lib/supabase", () => ({
   supabase: { auth: { getUser: (...args: any[]) => mockGetUser(...args) } },
 }));
-
-import { useUser } from "./use-user";
 
 let activeQueryClient: QueryClient | undefined;
 

@@ -10,13 +10,12 @@ import {
   Flame, Barbell, Scales, Lightning,
   Camera, ImageSquare, Trash,
 } from "phosphor-react-native";
-import type { ActivityLevel } from "../../types/database";
+import type { ActivityLevel , Goal } from "../../types/database";
 import * as ImagePicker from "expo-image-picker";
 import * as FileSystem from "expo-file-system/legacy";
 import { decode } from "base64-arraybuffer";
 import { supabase } from "../../lib/supabase";
 import { useSettings } from "../../lib/settings-context";
-import type { Goal } from "../../types/database";
 
 const ACTIVITY_LEVELS: { value: ActivityLevel; label: string; desc: string }[] = [
   { value: "sedentary",         label: "Сидячий",        desc: "Офис, почти без спорта"       },

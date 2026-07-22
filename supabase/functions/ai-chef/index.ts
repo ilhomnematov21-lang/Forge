@@ -103,29 +103,10 @@ Deno.serve(async (req: Request) => {
     };
     const lang = body.lang === "en" ? "en" : "ru";
 
-    // Кэш (только для text-режима — фото всегда уникальны)
-    let cacheKey: string | null = null;
-    if (body.mode === "text" && body.ingredients?.trim()) {
-      const safeIngr = body.ingredients.replace(/[<>{}\\]/g, "").slice(0, 500);
-      cacheKey = chefTextCacheKey(safeIngr, lang);
-      const cached = await getCached(supabaseAdmin, cacheKey);
-      if (cached) {
-        bumpCacheHit(supabaseAdmin, cached.id, cached.hits);
-        return new Response(JSON.stringify({ ...(cached.response as object), cached: true }), { headers: CORS_HEADERS });
-      }
-    }
-
-    // Rate limit (только для реальных вызовов LLM — кэш-хиты его не расходуют)
-    const reservation = await reserveUsageSlot(supabaseAdmin, user.id, "ai-chef", DAILY_LIMIT);
-    if (!reservation.allowed) {
-      return new Response(
-        JSON.stringify({ error: "Daily limit reached", limit: DAILY_LIMIT }),
-        { status: 429, headers: CORS_HEADERS },
-      );
-    }
-
-    // Формируем сообщение для LLM
+    // Валидация полей режима — до кэша и резерва квоты, чтобы заведомо
+    // невалидный запрос не расходовал дневной лимит.
     let messages: LLMMessage[];
+    let safeIngredients: string | null = null;
     if (body.mode === "photo") {
       if (!body.imageBase64) {
         return new Response(JSON.stringify({ error: "imageBase64 required" }), { status: 400, headers: CORS_HEADERS });
@@ -147,8 +128,28 @@ Deno.serve(async (req: Request) => {
       if (body.ingredients.length > 500) {
         return new Response(JSON.stringify({ error: "ingredients too long (max 500 chars)" }), { status: 400, headers: CORS_HEADERS });
       }
-      const safeIngredients = body.ingredients.replace(/[<>{}\\]/g, "").slice(0, 500);
+      safeIngredients = body.ingredients.replace(/[<>{}\\]/g, "").slice(0, 500);
       messages = [{ role: "user", content: textPrompt(safeIngredients, lang) }];
+    }
+
+    // Кэш (только для text-режима — фото всегда уникальны)
+    let cacheKey: string | null = null;
+    if (body.mode === "text" && safeIngredients) {
+      cacheKey = chefTextCacheKey(safeIngredients, lang);
+      const cached = await getCached(supabaseAdmin, cacheKey);
+      if (cached) {
+        bumpCacheHit(supabaseAdmin, cached.id, cached.hits);
+        return new Response(JSON.stringify({ ...(cached.response as object), cached: true }), { headers: CORS_HEADERS });
+      }
+    }
+
+    // Rate limit (только для реальных вызовов LLM — кэш-хиты его не расходуют)
+    const reservation = await reserveUsageSlot(supabaseAdmin, user.id, "ai-chef", DAILY_LIMIT);
+    if (!reservation.allowed) {
+      return new Response(
+        JSON.stringify({ error: "Daily limit reached", limit: DAILY_LIMIT }),
+        { status: 429, headers: CORS_HEADERS },
+      );
     }
 
     // Вызываем LLM — обёрнуто в heartbeat-стрим (см. streamedJsonResponse в
@@ -162,11 +163,11 @@ Deno.serve(async (req: Request) => {
       }, "ai-chef");
 
       if (llmError || !llmData) {
-        releaseUsageSlot(supabaseAdmin, reservation.usageId);
+        await releaseUsageSlot(supabaseAdmin, reservation.usageId);
         return { error: llmError ?? "AI service error" };
       }
       if (!llmData.toolInput) {
-        releaseUsageSlot(supabaseAdmin, reservation.usageId);
+        await releaseUsageSlot(supabaseAdmin, reservation.usageId);
         return { error: "Model did not return structured output" };
       }
       const result = llmData.toolInput;

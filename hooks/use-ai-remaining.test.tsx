@@ -3,6 +3,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { createQueryBuilderMock } from "../lib/test-utils/supabase-query-mock";
 
+import { useAiRemaining } from "./use-ai-remaining";
+
 const mockGetUser = jest.fn();
 const mockFrom = jest.fn();
 
@@ -12,8 +14,6 @@ jest.mock("../lib/supabase", () => ({
     from: (...args: any[]) => mockFrom(...args),
   },
 }));
-
-import { useAiRemaining } from "./use-ai-remaining";
 
 function createWrapper() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });

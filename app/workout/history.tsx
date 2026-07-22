@@ -67,11 +67,7 @@ export default function WorkoutHistoryScreen() {
 
   const PAGE_SIZE = 20;
 
-  useFocusEffect(useCallback(() => {
-    load(0, true);
-  }, []));
-
-  async function load(pageNum: number, reset: boolean) {
+  const load = useCallback(async (pageNum: number, reset: boolean) => {
     if (reset) setLoading(true); else setLoadingMore(true);
 
     const { data: { user } } = await supabase.auth.getUser();
@@ -108,12 +104,16 @@ export default function WorkoutHistoryScreen() {
     setHasMore(list.length === PAGE_SIZE);
     setPage(pageNum + 1);
     if (reset) setLoading(false); else setLoadingMore(false);
-  }
+  }, [lang]);
+
+  useFocusEffect(useCallback(() => {
+    load(0, true);
+  }, [load]));
 
   function toggleExpand(id: string) {
     setExpanded(prev => {
       const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
+      if (next.has(id)) next.delete(id); else next.add(id);
       return next;
     });
   }

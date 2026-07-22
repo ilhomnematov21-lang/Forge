@@ -1,5 +1,7 @@
 import { createQueryBuilderMock } from "./test-utils/supabase-query-mock";
 
+import { upsertSharedFood, searchSharedFoods, getPopularSharedFoods } from "./shared-foods";
+
 const mockGetUser = jest.fn();
 const mockFrom = jest.fn();
 
@@ -9,8 +11,6 @@ jest.mock("./supabase", () => ({
     from: (...args: any[]) => mockFrom(...args),
   },
 }));
-
-import { upsertSharedFood, searchSharedFoods, getPopularSharedFoods } from "./shared-foods";
 
 const product = {
   name: "Куриная грудка",

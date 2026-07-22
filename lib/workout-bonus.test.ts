@@ -1,12 +1,12 @@
 import { createQueryBuilderMock } from "./test-utils/supabase-query-mock";
 
+import { computeWorkoutBonus } from "./workout-bonus";
+
 const mockFrom = jest.fn();
 
 jest.mock("./supabase", () => ({
   supabase: { from: (...args: any[]) => mockFrom(...args) },
 }));
-
-import { computeWorkoutBonus } from "./workout-bonus";
 
 function mockTables(opts: {
   workouts: { id: string; duration_seconds: number | null }[];

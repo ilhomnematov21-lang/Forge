@@ -26,6 +26,7 @@ export function forgeAlert(title: string, message?: string, buttons?: ForgeAlert
     _show(title, message, buttons);
   } else {
     // Резерв: если компонент ещё не смонтирован (cold start)
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- синхронный доступ к нативному Alert как fallback
     const { Alert: RNAlert } = require("react-native");
     RNAlert.alert(title, message, buttons);
   }

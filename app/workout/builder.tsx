@@ -5,7 +5,7 @@ import {
 import { router } from "expo-router";
 import {
   PersonSimpleRun, Barbell, Lightning, Sparkle,
-  ArrowsOut, PersonSimpleWalk, Fire, ArrowLeft, type Icon,
+  ArrowsOut, PersonSimpleWalk, Fire, type Icon,
 } from "phosphor-react-native";
 import { useSettings } from "../../lib/settings-context";
 import { supabase } from "../../lib/supabase";

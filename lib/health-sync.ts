@@ -7,11 +7,14 @@ import { logger } from "./logger";
 let Pedometer:     any = null;
 let HealthConnect: any = null;
 let AppleHealthKit: any = null;
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- необязательный нативный модуль, недоступен в Expo Go
 try { Pedometer = require("expo-sensors").Pedometer; } catch {}
 try {
   if (Platform.OS === "android") {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- необязательный нативный модуль, недоступен в Expo Go
     HealthConnect = require("react-native-health-connect");
   } else if (Platform.OS === "ios") {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- необязательный нативный модуль, недоступен в Expo Go
     AppleHealthKit = require("react-native-health").default;
   }
 } catch {}

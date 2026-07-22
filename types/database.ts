@@ -394,6 +394,17 @@ export type Database = {
         },
         string
       >;
+      // service_role-only (см. supabase/migrations/20260722020000_revoke_execute_from_public.sql) —
+      // объявлена здесь для типизации интеграционных тестов, которые проверяют,
+      // что authenticated/anon получают permission denied при прямом вызове.
+      check_and_increment_ai_usage: FunctionDef<
+        {
+          p_user_id: string;
+          p_feature: string;
+          p_daily_limit: number;
+        },
+        Json
+      >;
     };
   };
 };

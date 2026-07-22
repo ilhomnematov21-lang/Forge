@@ -25,7 +25,7 @@ export function SkeletonBox({
     );
     anim.start();
     return () => anim.stop();
-  }, []);
+  }, [opacity]);
 
   return (
     <Animated.View

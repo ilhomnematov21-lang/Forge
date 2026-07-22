@@ -15,13 +15,13 @@ export interface FinishWorkoutVars {
     duration_seconds: number;
     notes:            string | null;
   };
-  workout_exercises: Array<{
+  workout_exercises: {
     id:          string;
     workout_id:  string;
     exercise_id: string;
     order_index: number;
-  }>;
-  workout_sets: Array<{
+  }[];
+  workout_sets: {
     id:                  string;
     workout_exercise_id: string;
     set_number:          number;
@@ -29,7 +29,7 @@ export interface FinishWorkoutVars {
     reps:                number | null;
     completed:           boolean;
     tag:                 string;
-  }>;
+  }[];
 }
 
 // Exercise name → DB UUID. Упражнения — статические данные (seeded раз и навсегда).

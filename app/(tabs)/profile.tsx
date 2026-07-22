@@ -1,7 +1,7 @@
 import { useState, useCallback } from "react";
 import { View, Text, ScrollView, TouchableOpacity, Image, Modal, TextInput, KeyboardAvoidingView, Platform } from "react-native";
 import { Alert } from "../../components/ForgeAlert";
-import type { BodyMeasurement } from "../../types/database";
+import type { BodyMeasurement , Profile } from "../../types/database";
 import { router, useFocusEffect } from "expo-router";
 import {
   PencilSimple, Heart, ArrowSquareOut, Gear, SignOut, Trash, Barbell, ForkKnife, Drop, Fire, Scales, Ruler,
@@ -18,7 +18,6 @@ import {
   scheduleWeeklySummary,  cancelWeeklySummary,
   scheduleProgramReminder, cancelProgramReminder,
 } from "../../lib/notifications";
-import type { Profile } from "../../types/database";
 
 // ─── Toggle switch ────────────────────────────────────────────────────────────
 function Toggle({ value, onToggle, color, S }: { value: boolean; onToggle: () => void; color?: string; S: any }) {

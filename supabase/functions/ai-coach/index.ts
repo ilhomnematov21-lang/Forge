@@ -46,14 +46,6 @@ Deno.serve(async (req: Request) => {
     }
     const { user, supabaseAdmin } = auth;
 
-    const reservation = await reserveUsageSlot(supabaseAdmin, user.id, "ai-coach", DAILY_LIMIT);
-    if (!reservation.allowed) {
-      return new Response(
-        JSON.stringify({ error: "Daily limit reached", limit: DAILY_LIMIT }),
-        { status: 429, headers: CORS_HEADERS },
-      );
-    }
-
     const body = await req.json() as {
       messages: { role: "user" | "assistant"; content: string }[];
     };
@@ -80,14 +72,24 @@ Deno.serve(async (req: Request) => {
       content: m.content.slice(0, 2000),
     }));
 
+    // Резерв квоты — только после полной валидации запроса, чтобы заведомо
+    // невалидный запрос (пустые/некорректные messages) не жёг дневной лимит.
+    const reservation = await reserveUsageSlot(supabaseAdmin, user.id, "ai-coach", DAILY_LIMIT);
+    if (!reservation.allowed) {
+      return new Response(
+        JSON.stringify({ error: "Daily limit reached", limit: DAILY_LIMIT }),
+        { status: 429, headers: CORS_HEADERS },
+      );
+    }
+
     const { stream } = await streamLLM(
       { messages, maxTokens: MAX_TOKENS, system: SYSTEM_PROMPT, cacheSystem: true },
-      (fullText, ok) => {
+      async (fullText, ok) => {
         // Стрим оборвался (сеть/таймаут/клиент отключился) — откатываем резерв
         // квоты (неудачная попытка не должна списываться) и не сохраняем
         // обрезанный ответ как будто это финал.
         if (!ok || !fullText) {
-          releaseUsageSlot(supabaseAdmin, reservation.usageId);
+          await releaseUsageSlot(supabaseAdmin, reservation.usageId);
           return;
         }
         supabaseAdmin.from("coach_messages")
