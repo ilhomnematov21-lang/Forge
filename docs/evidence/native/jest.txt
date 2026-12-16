@@ -1,0 +1,126 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> forge@1.0.0 test
+> jest --ci --runInBand --forceExit --coverage
+
+PASS lib/notifications.test.ts
+PASS lib/shared-foods.test.ts
+  ● Console
+
+    console.warn
+      {"ts":"2026-12-16T03:38:13.906Z","level":"warn","tag":"shared-foods","message":"upsertSharedFood failed","meta":{"error":"Error: network down"}}
+
+      25 |   const line = JSON.stringify(entry);
+      26 |   if (level === "error")      console.error(line);
+    > 27 |   else if (level === "warn")  console.warn(line);
+         |                                       ^
+      28 |   else                        console.log(line);
+      29 | }
+      30 |
+
+      at warn (lib/logger.ts:27:39)
+      at Object.emit (lib/logger.ts:34:60)
+      at warn (lib/shared-foods.ts:40:12)
+      at asyncGeneratorStep (../forge-audit/node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../forge-audit/node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+      at ../forge-audit/node_modules/@babel/runtime/helpers/asyncToGenerator.js:22:7
+      at ../forge-audit/node_modules/@babel/runtime/helpers/asyncToGenerator.js:14:12
+      at apply (lib/shared-foods.ts:13:39)
+      at Object.<anonymous> (lib/shared-foods.test.ts:68:34)
+      at asyncGeneratorStep (../forge-audit/node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../forge-audit/node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+      at ../forge-audit/node_modules/@babel/runtime/helpers/asyncToGenerator.js:22:7
+      at Object.<anonymous> (../forge-audit/node_modules/@babel/runtime/helpers/asyncToGenerator.js:14:12)
+
+PASS lib/workout-bonus.test.ts
+PASS lib/achievements.test.ts
+PASS lib/saved-accounts.test.ts
+  ● Console
+
+    console.warn
+      {"ts":"2026-12-16T03:38:14.229Z","level":"warn","tag":"saved-accounts","message":"getSavedAccounts: corrupted stored data","meta":{"error":"SyntaxError: Expected property name or '}' in JSON at position 1 (line 1 column 2)"}}
+
+      25 |   const line = JSON.stringify(entry);
+      26 |   if (level === "error")      console.error(line);
+    > 27 |   else if (level === "warn")  console.warn(line);
+         |                                       ^
+      28 |   else                        console.log(line);
+      29 | }
+      30 |
+
+      at warn (lib/logger.ts:27:39)
+      at Object.emit (lib/logger.ts:34:60)
+      at warn (lib/saved-accounts.ts:23:12)
+      at asyncGeneratorStep (../forge-audit/node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../forge-audit/node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+PASS lib/food-database.test.ts
+PASS hooks/use-ai-remaining.test.tsx
+PASS lib/logger.test.ts
+PASS lib/exercise-data.test.ts
+PASS hooks/use-workout-streak.test.tsx
+PASS lib/edge-error.test.ts
+PASS lib/workout-title.test.ts
+PASS hooks/use-user.test.tsx
+PASS lib/translations.test.ts
+PASS lib/track.test.ts
+  ● Console
+
+    console.log
+      {"ts":"2026-12-16T03:38:15.671Z","level":"debug","tag":"track","message":"event insert failed","meta":{"event":"app_open","error":"Error: network down"}}
+
+      at log (lib/logger.ts:28:39)
+          at Generator.throw (<anonymous>)
+
+PASS lib/programs-data.test.ts
+PASS lib/meal-label.test.ts
+---------------------------|---------|----------|---------|---------|-----------------------------
+File                       | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s           
+---------------------------|---------|----------|---------|---------|-----------------------------
+All files                  |   30.47 |    25.11 |   31.71 |   31.17 |                             
+ hooks                     |    7.59 |     3.73 |    8.33 |    8.29 |                             
+  use-achievements.ts      |       0 |        0 |       0 |       0 | 6-15                        
+  use-active-challenge.ts  |       0 |        0 |       0 |       0 | 7-40                        
+  use-ai-remaining.ts      |      90 |       75 |   66.66 |      90 | 29                          
+  use-body-measurements.ts |       0 |        0 |       0 |       0 | 18-29                       
+  use-health-today.ts      |       0 |        0 |       0 |       0 | 12-37                       
+  use-nutrition-logs.ts    |       0 |        0 |       0 |       0 | 8-190                       
+  use-profile.ts           |       0 |        0 |       0 |       0 | 7-36                        
+  use-progress-data.ts     |       0 |        0 |       0 |       0 | 9-76                        
+  use-today-food.ts        |       0 |        0 |       0 |       0 | 6-27                        
+  use-today-water.ts       |       0 |        0 |       0 |       0 | 6-40                        
+  use-today-workouts.ts    |       0 |        0 |       0 |       0 | 6-26                        
+  use-user.ts              |     100 |      100 |     100 |     100 |                             
+  use-voice-input.ts       |       0 |        0 |       0 |       0 | 9-55                        
+  use-workout-bonus.ts     |       0 |        0 |       0 |       0 | 6-9                         
+  use-workout-streak.ts    |   85.71 |       50 |     100 |     100 | 18-19                       
+  use-workouts.ts          |       0 |        0 |       0 |       0 | 38-44                       
+ lib                       |   40.52 |    34.06 |   41.46 |   41.37 |                             
+  achievements.ts          |     100 |      100 |     100 |     100 |                             
+  edge-error.ts            |     100 |      100 |     100 |     100 |                             
+  exercise-data.ts         |     100 |      100 |     100 |     100 |                             
+  food-database.ts         |     100 |      100 |     100 |     100 |                             
+  health-sync.ts           |       0 |        0 |       0 |       0 | 7-243                       
+  logger.ts                |   94.11 |    91.66 |     100 |     100 | 9                           
+  meal-label.ts            |     100 |      100 |     100 |     100 |                             
+  notifications.ts         |   58.82 |       50 |   36.84 |      65 | 53-77,95-96,123-124,147-148 
+  programs-data.ts         |     100 |      100 |     100 |     100 |                             
+  saved-accounts.ts        |     100 |      100 |     100 |     100 |                             
+  settings-context.tsx     |       0 |        0 |       0 |       0 | 7-297                       
+  shared-foods.ts          |    92.3 |    57.14 |      80 |     100 | 34,57,68-73                 
+  supabase.ts              |       0 |        0 |       0 |       0 | 8-35                        
+  tokens.ts                |       0 |      100 |     100 |       0 | 8-43                        
+  track.ts                 |     100 |       75 |     100 |     100 | 19                          
+  translations.ts          |     100 |      100 |     100 |     100 |                             
+  workout-bonus.ts         |     100 |    71.42 |     100 |     100 | 42-52,65                    
+  workout-title.ts         |     100 |      100 |     100 |     100 |                             
+ lib/test-utils            |   71.42 |      100 |      70 |   71.42 |                             
+  supabase-query-mock.ts   |   71.42 |      100 |      70 |   71.42 | 13-14,16,19-20,27           
+---------------------------|---------|----------|---------|---------|-----------------------------
+
+Test Suites: 17 passed, 17 total
+Tests:       113 passed, 113 total
+Snapshots:   0 total
+Time:        4.717 s
+Ran all test suites.
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?

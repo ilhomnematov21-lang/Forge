@@ -1,2 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Mounted Linux entrypoints must work after a Windows/Git Bash checkout
+*.sh text eol=lf

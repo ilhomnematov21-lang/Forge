@@ -1,0 +1,2 @@
+Docker Compose v2.39.2: config --quiet returned 0.
+Configuration validated only; no Docker daemon or containers were started.

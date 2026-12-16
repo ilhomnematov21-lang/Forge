@@ -1,0 +1,52 @@
+name: Supabase live checks (manual)
+
+# Runs only against dedicated test accounts in a separately configured cloud project.
+# These tests create and delete rows. Never point them at production accounts.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  types-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+    steps:
+      - name: Require live test configuration
+        run: |
+          node -e 'const keys = Object.keys(process.env).filter(k => /^(SUPABASE_ACCESS_TOKEN|EXPO_PUBLIC_SUPABASE_|SUPABASE_TEST_USER_)/.test(k)); if (keys.some(k => !process.env[k])) { console.error("Configure all declared Supabase vars/secrets before starting this manual workflow"); process.exit(1); }'
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: npm run gen:types
+      - run: |
+          if ! git diff --exit-code -- types/supabase-generated.ts; then
+            echo "::error::types/supabase-generated.ts не соответствует текущей схеме БД. Прогоните 'npm run gen:types' локально и закоммитьте изменения."
+            exit 1
+          fi
+
+  integration-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+      SUPABASE_TEST_USER_A_EMAIL: ${{ secrets.SUPABASE_TEST_USER_A_EMAIL }}
+      SUPABASE_TEST_USER_A_PASSWORD: ${{ secrets.SUPABASE_TEST_USER_A_PASSWORD }}
+      SUPABASE_TEST_USER_B_EMAIL: ${{ secrets.SUPABASE_TEST_USER_B_EMAIL }}
+      SUPABASE_TEST_USER_B_PASSWORD: ${{ secrets.SUPABASE_TEST_USER_B_PASSWORD }}
+    steps:
+      - name: Require live test configuration
+        run: |
+          node -e 'const keys = Object.keys(process.env).filter(k => /^(SUPABASE_ACCESS_TOKEN|EXPO_PUBLIC_SUPABASE_|SUPABASE_TEST_USER_)/.test(k)); if (keys.some(k => !process.env[k])) { console.error("Configure all declared Supabase vars/secrets before starting this manual workflow"); process.exit(1); }'
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: npm run test:integration

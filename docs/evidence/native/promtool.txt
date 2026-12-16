@@ -1,0 +1,1 @@
+Prometheus promtool 3.5.0: check metrics returned exit code 0 for metrics.prom.

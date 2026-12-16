@@ -1,0 +1,88 @@
+{
+  "checkedAt": "2026-12-16T03:53:03.556Z",
+  "panels": [
+    {
+      "title": "Availability",
+      "expression": "up{job=\"forge-api\"}",
+      "result": [
+        {
+          "metric": {
+            "__name__": "up",
+            "instance": "127.0.0.1:8080",
+            "job": "forge-api"
+          },
+          "value": [
+            1797393183.53,
+            "1"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Requests total",
+      "expression": "sum(forge_http_requests_total)",
+      "result": [
+        {
+          "metric": {},
+          "value": [
+            1797393183.531,
+            "604"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Requests per second",
+      "expression": "sum(rate(forge_http_requests_total[1m]))",
+      "result": [
+        {
+          "metric": {},
+          "value": [
+            1797393183.533,
+            "10.629553888888891"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "p95 latency",
+      "expression": "histogram_quantile(0.95, sum by (le) (rate(forge_http_request_duration_seconds_bucket[1m])))",
+      "result": [
+        {
+          "metric": {},
+          "value": [
+            1797393183.536,
+            "0.0047579628980899385"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "HTTP 4xx per second",
+      "expression": "sum(rate(forge_http_requests_total{status=~\"4..\"}[1m])) or vector(0)",
+      "result": [
+        {
+          "metric": {},
+          "value": [
+            1797393183.538,
+            "0.5178899999999999"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "HTTP 5xx per second",
+      "expression": "sum(rate(forge_http_requests_total{status=~\"5..\"}[1m])) or vector(0)",
+      "result": [
+        {
+          "metric": {},
+          "value": [
+            1797393183.541,
+            "0"
+          ]
+        }
+      ]
+    }
+  ],
+  "datasource": "OK"
+}

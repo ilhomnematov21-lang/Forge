@@ -1,0 +1,11 @@
+{
+  "mode": "native processes, not Docker",
+  "node": "v24.24.0",
+  "prometheus": "3.5.0",
+  "grafana": "12.1.1",
+  "testedCommit": "837658e1a411728645225cf9283f01cab19d05e8",
+  "workingTree": "clean code commit; evidence is generated and ignored",
+  "dockerVerified": false,
+  "githubPublished": false,
+  "reason": "GitHub integration returns 403 on writes; Docker unavailable in this environment"
+}
