@@ -19,5 +19,6 @@ try {
   await page.goto(base + '/d/forge-overview/forge-api-overview?from=now-5m&to=now&kiosk');
   await page.getByText('HTTP 5xx per second', { exact: true }).waitFor();
   await page.waitForFunction(() => document.querySelectorAll('canvas').length >= 4);
+  await page.waitForLoadState('networkidle');
   await page.screenshot({ path: `${folder}/grafana.png`, fullPage: true });
 } finally { await browser.close(); }

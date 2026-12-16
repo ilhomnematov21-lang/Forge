@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
-import { writeFile, mkdir } from 'node:fs/promises';
+import { writeFile, readFile, mkdir } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 const prometheus = process.env.PROMETHEUS_URL ?? 'http://127.0.0.1:9090';
 const grafana = process.env.GRAFANA_URL ?? 'http://127.0.0.1:3000';
@@ -17,12 +17,16 @@ const query = async expr => {
   return result.data.result;
 };
 let ready = false;
+let minimumRequests = 1;
+try { minimumRequests = JSON.parse(await readFile(`${evidence}/load.json`, 'utf8')).completed; }
+catch (error) { if (error.code !== 'ENOENT') throw error; }
 for (let attempt = 0; attempt < 30; attempt++) {
   const result = await query('up{job="forge-api"}');
-  if (result.some(row => row.value[1] === '1')) { ready = true; break; }
+  const counts = await query('sum(forge_http_requests_total)');
+  if (result.some(row => row.value[1] === '1') && counts.some(row => Number(row.value[1]) >= minimumRequests)) { ready = true; break; }
   await delay(2000);
 }
-assert.ok(ready, 'Prometheus must scrape Forge successfully');
+assert.ok(ready, 'Prometheus must scrape Forge and observe completed load requests');
 const response = await fetch(`${grafana}/api/dashboards/uid/forge-overview`, { headers });
 assert.equal(response.status, 200);
 const dashboard = await response.json();

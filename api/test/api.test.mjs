@@ -4,6 +4,7 @@ import { once } from 'node:events';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+// eslint-disable-next-line import/no-unresolved -- api:test builds this module before running tests
 import { createApp } from '../dist/app.mjs';
 
 async function fixture(t, databasePath) {
