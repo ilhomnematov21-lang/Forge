@@ -1,0 +1,24 @@
+{
+  "startedAt": "2026-12-16T03:52:29.408Z",
+  "base": "http://127.0.0.1:8080",
+  "configuredRps": 20,
+  "configuredSeconds": 30,
+  "elapsedSeconds": 29.951266971000003,
+  "scheduled": 600,
+  "completed": 600,
+  "dropped": 0,
+  "peakInFlight": 1,
+  "achievedRps": 20.032541547606105,
+  "unexpected": 0,
+  "expected404": 30,
+  "p50Ms": 1.4360840000008466,
+  "p95Ms": 3.007542999999714,
+  "p99Ms": 8.438278999999966,
+  "maxMs": 22.23301800000081,
+  "thresholds": {
+    "unexpected": 0,
+    "dropped": 0,
+    "p95Ms": 1000
+  },
+  "passed": true
+}

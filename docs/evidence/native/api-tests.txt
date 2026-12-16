@@ -1,0 +1,30 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> forge@1.0.0 api:test
+> npm run api:build && node --test api/test/*.test.mjs
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> forge@1.0.0 api:build
+> node api/scripts/build.mjs
+
+(node:31) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Built Forge API 1.0.0 (837658e1a411728645225cf9283f01cab19d05e8)
+✔ health identifies service and source revision (24.855566ms)
+✔ API exposes the shared Forge catalog with unique stable IDs (6.730595ms)
+✔ create, list and delete workout (16.170734ms)
+✔ SQLite persists workouts after process recreation (13.542845ms)
+✔ invalid input, unknown exercise and invalid numeric ranges are rejected (21.463954ms)
+✔ malformed, oversized and non-JSON bodies return meaningful statuses (8.123985ms)
+✔ SQL-like text is stored as data (4.535958ms)
+✔ metrics count statuses, use cumulative buckets and avoid ID cardinality (5.878091ms)
+✔ unknown HTTP routes and methods do not mutate data (4.06027ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 193.590506

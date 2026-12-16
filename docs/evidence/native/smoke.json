@@ -1,0 +1,12 @@
+{
+  "checkedAt": "2026-12-16T03:52:27.861Z",
+  "health": {
+    "status": "ok",
+    "service": "forge-api",
+    "version": "1.0.0",
+    "revision": "837658e1a411728645225cf9283f01cab19d05e8"
+  },
+  "catalogSize": 59,
+  "crud": "passed",
+  "expected404": "passed"
+}
