@@ -20,7 +20,7 @@ curl http://localhost:8080/exercises
 В Grafana логин `admin`; случайный пароль создаётся в её томе при первом старте:
 
 ```bash
-docker compose exec grafana cat /var/lib/grafana/admin-password
+MSYS_NO_PATHCONV=1 docker compose exec -T grafana cat /var/lib/grafana/admin-password
 ```
 
 Dashboard: **Dashboards → Forge → Forge API Overview**.

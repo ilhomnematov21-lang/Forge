@@ -51,7 +51,7 @@ SQLite выполняется самим API; данные находятся в
 Логин Grafana `admin`. Случайный пароль создаётся один раз внутри её тома:
 
 ```bash
-docker compose exec grafana cat /var/lib/grafana/admin-password
+MSYS_NO_PATHCONV=1 docker compose exec -T grafana cat /var/lib/grafana/admin-password
 ```
 
 Не добавляйте пароль в Git, отчёт или скриншоты. После входа открыть
@@ -129,7 +129,7 @@ npm run api:load
 
 ```bash
 LOAD_RPS=40 LOAD_SECONDS=60 npm run api:load
-GRAFANA_PASSWORD="$(docker compose exec -T grafana cat /var/lib/grafana/admin-password)" node api/scripts/monitoring-smoke.mjs
+GRAFANA_PASSWORD="$(MSYS_NO_PATHCONV=1 docker compose exec -T grafana cat /var/lib/grafana/admin-password)" node api/scripts/monitoring-smoke.mjs
 ```
 
 Файлы в `evidence/`: `smoke.json`, `health.json`, `metrics.prom`, `load.csv`,

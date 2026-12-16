@@ -1,0 +1,34 @@
+{
+  "date": "2026-12-16",
+  "timezone": "Europe/Moscow",
+  "source": "Terminal output and Grafana screenshot provided by the project owner",
+  "os": "Windows (release not provided)",
+  "terminal": "Git Bash / UCRT64",
+  "hostNode": "v24.16.0",
+  "dockerEngine": "29.10.1",
+  "dockerCompose": "v5.8.1",
+  "containerOs": "linux",
+  "architecture": "x86_64",
+  "runningRevision": "94cfdaf30b0d746878f1852bf6a899d52411a51d",
+  "smoke": {
+    "passed": true,
+    "catalogSize": 59,
+    "checks": [
+      "CRUD",
+      "health",
+      "metrics",
+      "expected 404"
+    ]
+  },
+  "services": [
+    "api",
+    "prometheus",
+    "grafana"
+  ],
+  "evidence": {
+    "composeAndHealth": "Observed terminal screenshot in conversation",
+    "dashboard": "grafana-load.webp",
+    "load": "load.json"
+  }
+}
+

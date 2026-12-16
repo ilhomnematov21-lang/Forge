@@ -1,0 +1,12 @@
+2026-12-16T04:18:39.2807086Z ℹ tests 9
+2026-12-16T04:18:39.2807963Z ℹ pass 9
+2026-12-16T04:18:39.2808295Z ℹ fail 0
+2026-12-16T04:18:39.3445569Z ✖ DELIBERATE FAILURE DEMO: a failed test must block container release (0.932144ms)
+2026-12-16T04:18:39.3496768Z ℹ tests 1
+2026-12-16T04:18:39.3497509Z ℹ pass 0
+2026-12-16T04:18:39.3497826Z ℹ fail 1
+2026-12-16T04:18:39.3505625Z ✖ DELIBERATE FAILURE DEMO: a failed test must block container release (0.932144ms)
+2026-12-16T04:18:39.3506514Z   AssertionError [ERR_ASSERTION]: Intentional demonstration; not a product defect
+2026-12-16T04:18:39.3545493Z ##[error]Process completed with exit code 1.
+2026-12-16T04:18:40.8525421Z Artifact api-tests-94cfdaf30b0d746878f1852bf6a899d52411a51d has been successfully uploaded! Final size is 1223 bytes. Artifact ID is 16962717423
+

@@ -1,92 +1,128 @@
 # Forge: отчёт по DevOps
 
-## Цель и границы
+## Проект и результат работы
 
-Продемонстрировать путь изменения собственного проекта от Git до работающего
-контейнера, нагрузки и метрик. Добавлен отдельный локальный API упражнений и
-тренировок на Node.js 24/SQLite. Он использует существующий каталог Forge;
-мобильный React Native/Expo клиент продолжает работать с Supabase.
-Перенос мобильного клиента на этот API, облачный baseline и публичный production
-не входят в выполненный объём.
+Forge — спортивное приложение на React Native/Expo с Supabase. Для практической
+работы в том же репозитории реализован локальный REST API упражнений и тренировок
+на Node.js 24 и SQLite. Каталог упражнений общий с мобильным приложением.
+Мобильный клиент продолжает использовать Supabase; локальный API демонстрирует
+сборку, тестирование, доставку образа, запуск и наблюдаемость.
+
+Изменения объединены в main через [PR №1](https://github.com/ilhomnematov21-lang/Forge/pull/1).
+Проверенная версия приложения: `94cfdaf30b0d746878f1852bf6a899d52411a51d`, версия пакета `1.0.0`.
+Выполнены успешный CI, намеренно неуспешный CI и повторный успешный запуск.
+Стенд также запущен на Windows с Docker Desktop; выполнены HTTP smoke и нагрузка.
 
 ## Соответствие обязательным пунктам
 
-| Пункт | Реализация / исходный файл | Доказательство выполнения |
+| Пункт | Реализация | Подтверждение |
 |---|---|---|
-| Публичный Git, README, отчёт | [Репозиторий](https://github.com/ilhomnematov21-lang/Forge), [README](README.md) | История и PR |
-| HTTP API, минимум два endpoint, health | [api/src/app.mjs](api/src/app.mjs) | health.json, smoke.json |
-| Автотесты и CI | [Тесты API](api/test/api.test.mjs), Jest, [CI](.github/workflows/ci.yml) | Локальные тесты пройдены; удалённый CI ожидает загрузки |
-| Ошибка проверки блокирует выпуск | container needs все проверки; ручной demonstrate_failure | Локальный демо-тест завершился кодом 1; красный CI-run ещё нужно выполнить |
-| Статический анализ | ESLint, TypeScript, Deno check | Соответствующие jobs CI |
-| Повторяемый запуск Docker/Compose | [Dockerfile](Dockerfile), [compose.yaml](compose.yaml) | Compose config проверен; запуск контейнеров ожидает Docker/CI |
-| Версия и перенос образа | SHA-тег, OCI revision, save/remove/load в CI | Конфигурация готова; архив образа ещё не собран |
-| Prometheus и Grafana | [monitoring](monitoring), provisioned dashboard | Проверены как нативные процессы: ссылки ниже |
-| Нагрузка, сценарий и результат | [load.mjs](api/scripts/load.mjs) | load.csv, load.json, LOAD_REPORT.md |
-| Change → CI → image → run → metrics | Зависимости jobs и /health SHA | Actions run, evidence/commit.txt, health.json |
+| Git, README, отчёт | Публичный репозиторий Forge | [PR №1](https://github.com/ilhomnematov21-lang/Forge/pull/1), [README](README.md) |
+| HTTP API, health, минимум два endpoint | GET /health, /exercises, /workouts; POST /workouts; DELETE /workouts/{id} | [API](api/src/app.mjs), успешный smoke в CI и на Windows |
+| Автотесты и CI | 9 Node API-тестов, 113 Jest-тестов в 17 suites; push/PR | [Успешный запуск №6](https://github.com/ilhomnematov21-lang/Forge/actions/runs/49719449238) |
+| Неудачный тест блокирует выпуск | container зависит от всех проверок | [Демонстрация №5](https://github.com/ilhomnematov21-lang/Forge/actions/runs/49717153013): api-test failure, container skipped |
+| Статический анализ | ESLint, TypeScript, Deno check | Все соответствующие jobs успешны в запуске №6 |
+| Docker и Compose | API, Prometheus, Grafana | [Dockerfile](Dockerfile), [compose.yaml](compose.yaml), container job успешен; локальный стенд работает |
+| Версия и перенос образа | SHA-тег, OCI revision, сохранение/удаление/загрузка образа | [Лог container](https://github.com/ilhomnematov21-lang/Forge/actions/runs/49719449238/job/153159672937), архив forge-image |
+| Метрики и Grafana | Запросы, скорость, p95, 4xx, 5xx, успешность сбора | [Мониторинг](monitoring), [скриншот Windows](docs/evidence/windows/grafana-load.webp) |
+| Базовая нагрузка | 20 запросов/с, 30 с; CSV и JSON создаются скриптом | [Сценарий](api/scripts/load.mjs), [итог Windows](docs/evidence/windows/load.json) |
+| Изменение → CI → образ → запуск → метрики | PR, зависимые jobs, /health с SHA | PR №1, запуск №6, health и dashboard |
 
-## Проверки и доказательства
+## CI и условия выпуска
 
-Локально проверены TypeScript, ESLint, 9 тестов API и 113 Jest-тестов мобильной
-логики (17 suites, с исходным --forceExit). Проверка выполнена также из чистого
-Git worktree, без зависимости от оставшихся файлов сборки.
+| Запуск | Событие | Результат |
+|---|---|---|
+| [№3](https://github.com/ilhomnematov21-lang/Forge/actions/runs/49715519241) | Проверка PR | Все 6 jobs успешны |
+| [№4](https://github.com/ilhomnematov21-lang/Forge/actions/runs/49716316404) | Push после слияния в main | Успех |
+| [№5](https://github.com/ilhomnematov21-lang/Forge/actions/runs/49717153013) | Ручной demonstrate_failure=true | Обычные 9 API-тестов прошли; отдельный намеренно неверный тест упал; container skipped |
+| [№6](https://github.com/ilhomnematov21-lang/Forge/actions/runs/49719449238) | Ручной запуск без демонстрационной ошибки | Все 6 jobs успешны, включая container |
 
-API, Prometheus 3.5.0 и Grafana 12.1.1 были реально запущены **как отдельные Linux
-процессы, без Docker**. Проверены HTTP/CRUD, сохранность SQLite после рестарта
-процесса, promtool, сбор метрик, datasource и все шесть PromQL-запросов.
-Получен настоящий скриншот Grafana. Для нативного запуска временно заменены адреса
-сети Compose на localhost; шаблоны dashboard и запросы использованы из репозитория.
+В успешном container job проверены сборка образа с SHA, save/remove/load, запуск
+трёх сервисов, HTTP/CRUD, сохранность SQLite после рестарта и пересоздания контейнера,
+формат метрик через promtool, нагрузка, datasource и шесть PromQL-запросов.
+Скриншот Grafana получен автоматизированным Chromium/Playwright.
 
-| Локальное доказательство | Результат |
-|---|---|
-| [Тесты API](docs/evidence/native/api-tests.txt) | 9 passed |
-| [Jest](docs/evidence/native/jest.txt) | 113 passed, 17 suites |
-| [ESLint](docs/evidence/native/lint.txt), [TypeScript](docs/evidence/native/typecheck.txt) | Команды завершились успешно |
-| [HTTP smoke](docs/evidence/native/smoke.json), [health](docs/evidence/native/health.json) | 59 упражнений, CRUD, health и metrics |
-| [Сохранение SQLite](docs/evidence/native/persistence.json) | Запись пережила рестарт процесса API |
-| [Нагрузка](docs/evidence/native/LOAD_REPORT.md), [CSV](docs/evidence/native/load.csv), [JSON](docs/evidence/native/load.json) | 600 запросов, 20 запросов/с, 30 с; 0 неожиданных ошибок; p95 ≈ 3,01 мс |
-| [Мониторинг](docs/evidence/native/monitoring.json), [dashboard](docs/evidence/native/dashboard.json) | 6 запросов дают числовые данные, datasource OK |
-| [Compose config](docs/evidence/native/compose-config.txt) | YAML/интерполяция валидны; это не запуск Docker |
-| [Намеренный локальный провал](docs/evidence/native/intentional-failure-local.txt) | Демо-тест дал exit 1; обычный набор его не включает |
-| [Режим выполнения и SHA](docs/evidence/native/execution-mode.json) | Точный проверенный коммит; явно указано, что Docker/публикации не было |
+[Сводка с идентификаторами jobs](docs/evidence/ci/verification.json) и выдержки из логов:
+[API](docs/evidence/ci/api-excerpt.txt), [Jest](docs/evidence/ci/jest-excerpt.txt),
+[контейнерный стенд](docs/evidence/ci/container-excerpt.txt),
+[намеренный провал](docs/evidence/ci/failure-excerpt.txt).
 
-![Grafana при реальном нативном запуске](docs/evidence/native/grafana.png)
+## Проверка на компьютере с Windows
 
-GitHub-подключение вернуло 403 `Resource not accessible by integration` на создание
-ветки и запись. Удалённый репозиторий не изменён; подготовлены Git bundle, патч и
-архив исходников. Docker Engine в среде отсутствует. Поэтому **образ, Compose-запуск,
-успешный CI и блокировка выпуска красным CI пока не подтверждены**.
+- Дата: 16 декабря 2026 г., Europe/Moscow.
+- Терминал: Git Bash / UCRT64; точная версия Windows не зафиксирована.
+- Node.js на хосте: v24.16.0; Docker Engine: 29.10.1; Docker Compose: v5.8.1.
+- Docker работает в режиме Linux containers, x86_64.
+- API: forge-api:sha-94cfdaf; /health вернул status=ok, version=1.0.0 и полный SHA.
+- Prometheus: v3.5.0; Grafana: 12.1.1. Все три сервиса запущены.
+- npm run api:smoke: 59 упражнений, CRUD, health, metrics и ожидаемый 404 — успех.
 
-После загрузки ветки по инструкции из архива открыть PR и дождаться успешного
-`container`. Затем выполнить ручной run с `demonstrate_failure=true` и обычный run
-с выключенным флажком. Сохранить прямые ссылки на эти реальные запуски и их
-артефакты в этом разделе. Ссылок на ещё не выполненные запуски здесь нет.
+[Контекст запуска](docs/evidence/windows/run-context.json),
+[результат нагрузки](docs/evidence/windows/load.json).
 
-## Какие доказательства дополнительно сохранит CI
+## Нагрузочное тестирование
 
-- `environment.txt`, `commit.txt`: точное окружение и ревизия runner.
-- `api-tests.txt`: проверки нового API.
-- `health.json`, `smoke.json`: HTTP, общий каталог, создание/чтение/удаление.
-- `persistence.json`: запись пережила рестарт контейнера и затем удалена.
-- `image-inspect.json`, `image-sha256.txt`: версия и контрольная сумма архива.
-- `compose-ps.txt`, `runtime-user.txt`, `compose.log`: сервисы, пользователь, логи.
-- `metrics.prom`: формат Prometheus проверен promtool.
-- `load.csv`, `load.json`, `LOAD_REPORT.md`: реальные измерения нагрузки.
-- `monitoring.json`, `dashboard.json`, `grafana.png`: работающий мониторинг.
+Сценарий: 80% GET /exercises, 15% GET /health, 5% GET /not-found с ожидаемым 404.
+Темп задаётся по расписанию, одновременно допускается максимум 100 запросов,
+тайм-аут одного запроса — 5 секунд. Пороги успеха: ноль неожиданных ответов,
+ноль пропущенных запросов, p95 < 1000 мс.
 
-Скачать артефакты можно внизу страницы Actions run после входа в GitHub.
-Evidence хранится 30 дней, архив образа — 7 дней; сохранить до защиты заранее.
+| Показатель | Windows / Docker Desktop | GitHub Actions, запуск №6 |
+|---|---:|---:|
+| Заданный темп | 20 запросов/с | 20 запросов/с |
+| Длительность | 30 с | 30 с |
+| Выполнено запросов | 600 из 600 | 600 |
+| Фактический темп | 20,03 запросов/с | См. артефакт load.json |
+| Пропущено запросов | 0 | Порог проверки пройден |
+| Неожиданные ответы | 0 | 0 |
+| Ожидаемые 404 | 30 | 5% по сценарию |
+| p50 | 6,93 мс | См. артефакт load.json |
+| p95 | 18,21 мс | 1,98 мс |
+| p99 | 60,84 мс | См. артефакт load.json |
+| Максимальная задержка | 145,04 мс | См. артефакт load.json |
+| Результат | PASS | PASS |
 
-## Документация для воспроизведения и защиты
+Windows-результат перенесён из предоставленного вывода npm run api:load.
+Построчный CSV создан скриптом на компьютере в evidence/load.csv; полный набор
+измерений CI находится в артефакте devops-evidence. В Git дополнительно сохранены
+итоговый JSON Windows и скриншот. Это базовая проверка выбранной интенсивности,
+а не определение предельной производительности.
 
-- [Подробная инструкция](docs/DEVOPS.md)
-- [Объяснение и план защиты](docs/DEFENSE.md)
-- [Журнал по шаблону](DEVOPS_JOURNAL.md)
-- [Пять схем инфраструктуры](INFRASTRUCTURE.md)
+## Наблюдаемость
+
+![Grafana после нагрузки на Windows](docs/evidence/windows/grafana-load.webp)
+
+На dashboard видны рост общего числа запросов, всплеск requests/s и ожидаемых
+4xx; 5xx остаются на нуле. Счётчик total включает также healthcheck и smoke,
+поэтому он больше 600 запросов нагрузки. Availability показывает up=1 —
+успешность последнего сбора метрик, а не рассчитанный SLA за весь период.
+
+График requests/s использует окно 1 минута. Нагрузка 20 запросов/с в течение
+30 секунд может дать около 10 запросов/с на этом графике. Клиентский p95 из
+load.json включает HTTP-обмен и получение ответа через Docker/WSL; панель Grafana
+оценивает серверный p95 по гистограмме. Поэтому эти значения не обязаны совпадать.
+
+## Артефакты и воспроизведение
+
+Открыть [успешный запуск №6](https://github.com/ilhomnematov21-lang/Forge/actions/runs/49719449238),
+в разделе Artifacts скачать:
+
+- api-tests-94cfdaf... — лог тестов API;
+- devops-evidence-94cfdaf... — окружение, SHA, image inspect, health, smoke,
+  persistence, CSV/JSON нагрузки, логи, мониторинг и скриншот;
+- forge-image-94cfdaf... — архив Docker-образа и его SHA256.
+
+Evidence хранится 30 дней, архив образа — 7 дней с даты запуска. Сохранить до защиты.
+Инструкции: [запуск и откат](docs/DEVOPS.md), [защита](docs/DEFENSE.md),
+[журнал](DEVOPS_JOURNAL.md), [пять схем](INFRASTRUCTURE.md).
+Ранние нативные измерения Linux сохранены в docs/evidence/native как отдельная
+предварительная проверка; итоговые Windows-результаты приведены выше.
 
 ## Ограничения
 
-Локальный API для одного пользователя, без авторизации, порты только localhost.
-Облачные Supabase RLS/schema tests сохранены в отдельном ручном workflow и не
-объявляются пройденными без запуска. Миграциям полного мобильного backend не хватает
-исторического baseline. Встроенный Node TypeScript-strip API экспериментальный;
-runtime зафиксирован. Централизованные логи, трассировка и алерты не внедрены.
+API рассчитан на одного пользователя, опубликован на localhost, без авторизации.
+Полный мобильный Supabase требует отсутствующего исторического schema-only baseline.
+Облачные RLS/schema tests сохранены в отдельном ручном workflow и не объявляются
+пройденными без запуска. Встроенный Node TypeScript-strip API экспериментальный;
+версия Node в образе зафиксирована. Трассировка, централизованные логи и отправка
+алертов не внедрены; публичное production-развёртывание не выполнялось.

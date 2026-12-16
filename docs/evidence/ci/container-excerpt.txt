@@ -1,0 +1,16 @@
+2026-12-16T04:36:58.2775951Z Loaded image: forge-api:sha-94cfdaf30b0d746878f1852bf6a899d52411a51d
+2026-12-16T04:37:24.0777115Z Smoke passed: 59 exercises, CRUD, health, metrics, expected 404
+2026-12-16T04:37:30.3139167Z Workout persisted across container restart
+2026-12-16T04:37:30.4915761Z Smoke passed: 59 exercises, CRUD, health, metrics, expected 404
+2026-12-16T04:38:00.6663926Z   "configuredRps": 20,
+2026-12-16T04:38:00.6664276Z   "configuredSeconds": 30,
+2026-12-16T04:38:00.6665396Z   "completed": 600,
+2026-12-16T04:38:00.6666868Z   "unexpected": 0,
+2026-12-16T04:38:00.6668119Z   "p95Ms": 1.9827230000000782,
+2026-12-16T04:38:00.6669322Z     "unexpected": 0,
+2026-12-16T04:38:00.6669914Z     "p95Ms": 1000
+2026-12-16T04:38:00.6670457Z   "passed": true
+2026-12-16T04:38:00.8772197Z Monitoring passed: scrape UP, six populated panel queries, provisioned dashboard and datasource
+2026-12-16T04:38:34.3284429Z Artifact devops-evidence-94cfdaf30b0d746878f1852bf6a899d52411a51d has been successfully uploaded! Final size is 115427 bytes. Artifact ID is 16962064356
+2026-12-16T04:38:37.6819230Z Artifact forge-image-94cfdaf30b0d746878f1852bf6a899d52411a51d has been successfully uploaded! Final size is 80794742 bytes. Artifact ID is 16961844360
+
