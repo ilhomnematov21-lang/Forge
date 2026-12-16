@@ -1,6 +1,6 @@
 module.exports = {
   preset: "jest-expo",
-  testPathIgnorePatterns: ["/node_modules/", "/.expo/", "/android/", "/ios/"],
+  testPathIgnorePatterns: ["/node_modules/", "/.expo/", "/android/", "/ios/", "/supabase/tests/integration/", "/api/"],
   setupFiles: ["./jest.setup.js"],
   // Покрытие считаем только по lib/ и hooks/ — единственным директориям с
   // тестами сейчас (app/ и components/ не покрыты вовсе, поэтому глобальный

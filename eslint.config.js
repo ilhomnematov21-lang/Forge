@@ -5,7 +5,7 @@ const expoConfig = require("eslint-config-expo/flat");
 module.exports = defineConfig([
   expoConfig,
   {
-    ignores: ["dist/*", "supabase/functions/**"],
+    ignores: ["dist/*", "supabase/functions/**", "api/dist/**", "evidence/**", "coverage/**", ".cache/**", "data/**"],
   },
   {
     // eslint-config-expo bundles react-hooks' React Compiler-oriented rules

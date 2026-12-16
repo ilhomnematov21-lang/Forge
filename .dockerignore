@@ -1,0 +1,9 @@
+**
+!package.json
+!lib/
+!lib/exercise-data.ts
+!api/
+!api/src/
+!api/src/**
+!api/scripts/
+!api/scripts/build.mjs

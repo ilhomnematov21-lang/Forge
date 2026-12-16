@@ -48,3 +48,10 @@ supabase/.temp/
 # Claude Code local settings
 .claude/
 .mcp.json
+
+# Local DevOps runtime and generated evidence
+/api/dist/
+/data/
+/evidence/
+/coverage/
+/.cache/

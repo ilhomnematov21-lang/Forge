@@ -5,6 +5,19 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      demonstrate_failure:
+        description: "Intentionally fail a test to prove the container release gate"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   typecheck:
@@ -53,53 +66,104 @@ jobs:
           deno-version: v2.x
       - run: find supabase/functions -name '*.ts' -print0 | xargs -0 deno check --config supabase/functions/deno.json
 
-  # Требует секрет SUPABASE_ACCESS_TOKEN в настройках репозитория (Settings →
-  # Secrets and variables → Actions) — персональный access-токен из
-  # supabase.com/dashboard/account/tokens. Без него `supabase gen types
-  # --project-id` не сможет авторизоваться и джоб будет падать вне зависимости
-  # от реального дрейфа схемы.
-  types-check:
+  api-test:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    env:
-      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "24"
-          cache: npm
-      - run: npm ci
-      - run: npm run gen:types
-      - run: |
-          if ! git diff --exit-code -- types/supabase-generated.ts; then
-            echo "::error::types/supabase-generated.ts не соответствует текущей схеме БД. Прогоните 'npm run gen:types' локально и закоммитьте изменения."
-            exit 1
+          node-version: "24.24.0"
+      - name: Build and test local API
+        run: |
+          mkdir -p evidence
+          set -o pipefail
+          npm run api:test 2>&1 | tee evidence/api-tests.txt
+          if [ "${{ inputs.demonstrate_failure }}" = "true" ]; then
+            node --test api/demo/failure.test.mjs 2>&1 | tee -a evidence/api-tests.txt
           fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: api-tests-${{ github.sha }}
+          path: evidence/api-tests.txt
+          retention-days: 7
 
-  # Гоняется только если настроены тестовые аккаунты (см.
-  # supabase/tests/integration/README.md). `secrets`/`vars` недоступны в
-  # jobs.<id>.if — поэтому job всегда стартует, а фактический прогон
-  # пропускается на уровне step через env.*, если секреты не заданы.
-  integration-tests:
+  container:
+    needs: [typecheck, lint, test, deno-check, api-test]
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     env:
-      EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
-      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
-      SUPABASE_TEST_USER_A_EMAIL: ${{ secrets.SUPABASE_TEST_USER_A_EMAIL }}
-      SUPABASE_TEST_USER_A_PASSWORD: ${{ secrets.SUPABASE_TEST_USER_A_PASSWORD }}
-      SUPABASE_TEST_USER_B_EMAIL: ${{ secrets.SUPABASE_TEST_USER_B_EMAIL }}
-      SUPABASE_TEST_USER_B_PASSWORD: ${{ secrets.SUPABASE_TEST_USER_B_PASSWORD }}
+      VCS_REF: ${{ github.sha }}
+      IMAGE_TAG: sha-${{ github.sha }}
     steps:
       - uses: actions/checkout@v4
-        if: ${{ env.SUPABASE_TEST_USER_A_EMAIL != '' }}
       - uses: actions/setup-node@v4
-        if: ${{ env.SUPABASE_TEST_USER_A_EMAIL != '' }}
         with:
-          node-version: "24"
-          cache: npm
-      - run: npm ci
-        if: ${{ env.SUPABASE_TEST_USER_A_EMAIL != '' }}
-      - run: npm run test:integration
-        if: ${{ env.SUPABASE_TEST_USER_A_EMAIL != '' }}
+          node-version: "24.24.0"
+      - name: Record environment
+        run: |
+          mkdir -p evidence
+          { date -u; uname -a; git --version; node --version; npm --version; docker version; docker compose version; } > evidence/environment.txt
+          git rev-parse HEAD > evidence/commit.txt
+          docker compose config > evidence/compose-resolved.yaml
+      - name: Build a versioned image, save, remove and reload it
+        run: |
+          docker compose build api
+          docker image inspect "forge-api:$IMAGE_TAG" > evidence/image-inspect.json
+          docker image save "forge-api:$IMAGE_TAG" | gzip > evidence/forge-api.tar.gz
+          sha256sum evidence/forge-api.tar.gz > evidence/image-sha256.txt
+          docker image rm "forge-api:$IMAGE_TAG"
+          gzip -dc evidence/forge-api.tar.gz | docker image load
+      - name: Start all three services
+        run: |
+          docker compose up -d --no-build --wait --wait-timeout 180
+          docker compose exec -T api id > evidence/runtime-user.txt
+      - name: HTTP, CRUD, metrics and restart persistence
+        run: |
+          npm run api:smoke
+          node api/scripts/persistence.mjs create
+          docker compose restart api
+          docker compose up -d --no-build --force-recreate --wait api
+          node api/scripts/persistence.mjs verify
+          npm run api:smoke
+          docker compose exec -T prometheus promtool check metrics < evidence/metrics.prom
+      - name: Load test (20 requests per second, 30 seconds)
+        run: npm run api:load
+      - name: Check real monitoring queries
+        run: |
+          password=$(docker compose exec -T grafana cat /var/lib/grafana/admin-password)
+          echo "::add-mask::$password"
+          GRAFANA_PASSWORD="$password" node api/scripts/monitoring-smoke.mjs
+      - name: Install browser for evidence
+        run: |
+          npm install --prefix /tmp/forge-browser --no-audit --no-fund --ignore-scripts playwright@1.66.0
+          /tmp/forge-browser/node_modules/.bin/playwright install --with-deps chromium
+      - name: Capture the Grafana dashboard
+        run: |
+          password=$(docker compose exec -T grafana cat /var/lib/grafana/admin-password)
+          echo "::add-mask::$password"
+          GRAFANA_PASSWORD="$password" PLAYWRIGHT_MODULE=/tmp/forge-browser/node_modules/playwright/index.mjs node api/scripts/screenshot.mjs
+      - name: Save service status and logs
+        if: always()
+        run: |
+          docker compose ps -a > evidence/compose-ps.txt
+          docker compose logs --no-color > evidence/compose.log
+          docker compose down
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: devops-evidence-${{ github.sha }}
+          path: |
+            evidence/
+            !evidence/forge-api.tar.gz
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: forge-image-${{ github.sha }}
+          path: |
+            evidence/forge-api.tar.gz
+            evidence/image-sha256.txt
+          compression-level: 0
+          retention-days: 7

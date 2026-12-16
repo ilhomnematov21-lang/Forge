@@ -74,7 +74,12 @@
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
     "test:integration": "jest --config jest.integration.config.js",
-    "gen:types": "supabase gen types typescript --project-id tgheryqzgnpmohowravh --schema public > types/supabase-generated.ts"
+    "gen:types": "supabase gen types typescript --project-id tgheryqzgnpmohowravh --schema public > types/supabase-generated.ts",
+    "api:build": "node api/scripts/build.mjs",
+    "api:start": "node api/dist/server.mjs",
+    "api:test": "npm run api:build && node --test api/test/*.test.mjs",
+    "api:smoke": "node api/scripts/smoke.mjs",
+    "api:load": "node api/scripts/load.mjs"
   },
   "private": true
 }

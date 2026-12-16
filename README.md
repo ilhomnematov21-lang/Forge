@@ -4,6 +4,43 @@ A fitness and nutrition tracking app built with React Native (Expo) and Supabase
 
 > 🇷🇺 Русскоязычная версия — см. [раздел ниже](#русский).
 
+## DevOps: локальный запуск для практической работы
+
+Требуется Docker Engine с Docker Compose v2 (на Windows — Docker Desktop и Git Bash).
+
+```bash
+git clone https://github.com/ilhomnematov21-lang/Forge.git
+cd Forge
+VCS_REF=$(git rev-parse HEAD) IMAGE_TAG=sha-$(git rev-parse --short HEAD) docker compose up -d --build --wait
+curl http://localhost:8080/health
+curl http://localhost:8080/exercises
+```
+
+Сервисы: API `http://localhost:8080`, Prometheus `http://localhost:9090`, Grafana `http://localhost:3000`.
+В Grafana логин `admin`; случайный пароль создаётся в её томе при первом старте:
+
+```bash
+docker compose exec grafana cat /var/lib/grafana/admin-password
+```
+
+Dashboard: **Dashboards → Forge → Forge API Overview**.
+Остановка без удаления тренировок: `docker compose down`.
+
+Это отдельный локальный HTTP-сервис Forge: он использует настоящий каталог из
+`lib/exercise-data.ts`, хранит тренировочные записи в SQLite и демонстрирует CI/CD.
+Мобильный клиент пока продолжает обращаться к Supabase. Его авторизация, AI,
+питание и синхронизация здоровья в локальный стенд не входят.
+Стенд рассчитан на одного пользователя, API без авторизации доступен только на localhost.
+Не публикуйте его в интернете без добавления авторизации и TLS.
+
+- [Отчёт и доказательства](REPORT.md)
+- [Подробный запуск, API, нагрузка, версии и откат](docs/DEVOPS.md)
+- [Что показывать и говорить на защите](docs/DEFENSE.md)
+- [Журнал проверок](DEVOPS_JOURNAL.md)
+- [Пять схем инфраструктуры](INFRASTRUCTURE.md)
+
+Ниже — исходное мобильное приложение и его настройка.
+
 ## Screenshots
 
 | Workout | Nutrition | AI Coach | Progress |
@@ -47,7 +84,7 @@ hooks/                # React Query hooks + business-logic hooks
 lib/                  # framework-agnostic business logic, tested with Jest
 types/                # hand-written Supabase Database types
 supabase/
-  migrations/          # SQL migrations — the single source of truth for schema
+  migrations/          # SQL changes for the historical Supabase schema
   functions/            # Deno Edge Functions (ai-coach, ai-chef, ai-meal-plan, delete-account)
 ```
 
@@ -64,8 +101,8 @@ supabase/
 ### 1. Clone and install
 
 ```bash
-git clone <repo-url>
-cd sport-ai
+git clone https://github.com/ilhomnematov21-lang/Forge.git
+cd Forge
 npm install
 ```
 
@@ -79,14 +116,14 @@ Fill in `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` from your
 
 ### 3. Set up the database
 
-`supabase/migrations/` is the single source of truth for the schema — there is no separate `schema.sql` to keep in sync. Link your project and push every migration in order:
+The tracked migrations extend the historical cloud schema. The original base tables (including profiles, workouts and exercises) predate migration tracking, so these files alone cannot create a fresh Supabase database. Use an existing development project with the base schema or obtain a sanitized schema-only baseline before migrating a new cloud project. The local DevOps API above has its own complete SQLite initialization and does not require this step. For an existing compatible development project:
 
 ```bash
 supabase link --project-ref <your-project-ref>
 supabase db push
 ```
 
-This creates all tables, RLS policies, and RPC functions (e.g. `finish_workout`, `check_and_increment_ai_usage`) that the app relies on for atomic writes.
+On a project with the base schema already restored, these migrations update RLS policies, tracked tables and RPC functions such as `finish_workout` and `check_and_increment_ai_usage`. They do not reconstruct the missing historical base tables.
 
 ### 4. Deploy the Edge Functions
 
@@ -134,6 +171,9 @@ Business logic in `lib/` and `hooks/` is covered by Jest unit tests. On every pu
 - `npm run lint`
 - `npm test -- --ci`
 - `deno check` over every file in `supabase/functions/`
+- local API tests, then Docker image save/load, Compose, restart persistence, load, Prometheus/Grafana checks and a dashboard screenshot
+
+Live Supabase schema drift and RLS integration tests are preserved in the separate manually triggered `Supabase live checks (manual)` workflow. It requires all declared cloud variables/secrets and dedicated test accounts; it does not report a green result by silently skipping missing credentials. See `supabase/tests/integration/README.md`.
 
 ## License
 
@@ -149,15 +189,19 @@ All rights reserved — see [LICENSE](./LICENSE). This source is published for v
 
 **Стек**: React Native 0.85 + Expo SDK 56 (expo-router), TypeScript, Supabase (Postgres/Auth/Storage/Edge Functions на Deno), TanStack Query с офлайн-персистентностью, OpenRouter (Qwen) для AI-функций, Jest для тестов, GitHub Actions для CI.
 
-**Быстрый старт**:
+**Мобильное приложение**: нужен отдельный Supabase-проект с базовой схемой.
+Исторические миграции в репозитории не создают все исходные таблицы с нуля.
+Для практической работы используйте локальный Docker-стенд выше.
+
+**Запуск мобильного клиента**:
 
 ```bash
-git clone <repo-url>
-cd sport-ai
+git clone https://github.com/ilhomnematov21-lang/Forge.git
+cd Forge
 npm install
 cp .env.example .env.local   # заполнить EXPO_PUBLIC_SUPABASE_URL и EXPO_PUBLIC_SUPABASE_ANON_KEY
 supabase link --project-ref <your-project-ref>
-supabase db push             # supabase/migrations/ — единственный источник правды по схеме БД
+supabase db push             # только для проекта с уже восстановленной базовой схемой
 supabase secrets set OPENROUTER_API_KEY=<ключ>
 supabase functions deploy ai-coach ai-chef ai-meal-plan delete-account
 npx expo run:android         # или npx expo run:ios — нужен dev-client, Expo Go не подходит
